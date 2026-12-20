@@ -77,3 +77,14 @@ create table if not exists daily_rank_snapshots (
   wins          int  not null,
   primary key (snapshot_date, season_id, player_id)
 );
+
+-- Supabase는 public 스키마 테이블을 공개 API(anon 키)로도 열어 둔다.
+-- 이 앱은 서버(Vercel)에서만 DB에 접속하므로, RLS를 켜고 정책을 두지 않아 공개 API 접근을 막는다.
+alter table seasons              enable row level security;
+alter table players              enable row level security;
+alter table player_aliases       enable row level security;
+alter table matches              enable row level security;
+alter table match_players        enable row level security;
+alter table coefficients         enable row level security;
+alter table rules                enable row level security;
+alter table daily_rank_snapshots enable row level security;

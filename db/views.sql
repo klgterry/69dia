@@ -104,3 +104,6 @@ select
 from players p
 left join tot t on t.player_id = p.id
 cross join c;
+
+-- 뷰도 공개 API에서 보이지 않게 한다 (서버 접속 계정인 postgres는 영향 없음)
+revoke all on v_match_players, v_season_player_stats, v_player_mmr from anon, authenticated;
