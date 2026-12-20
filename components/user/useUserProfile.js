@@ -92,10 +92,12 @@ export function useUserProfile(selectedUser, initialSeasonTitle = null) {
     if (!selectedSeason || !selectedUser) return;
 
     if (selectedSeason.TITLE === "ALL") {
+      let cancelled = false;
       setIsSeasonStatsLoading(true);
 
       fetchLeaderboardForAllSeason()
         .then((data) => {
+          if (cancelled) return;
           const user = data.players.find(
             (p) => (p.username || p.PLAYER)?.trim().toLowerCase() === selectedUser?.trim().toLowerCase()
           );
@@ -122,12 +124,17 @@ export function useUserProfile(selectedUser, initialSeasonTitle = null) {
           }
         })
         .catch((err) => {
+          if (cancelled) return;
           console.error("❌ ALL 시즌 fetch 실패", err);
           setSeasonStats([]);
         })
         .finally(() => {
-          setIsSeasonStatsLoading(false);
+          if (!cancelled) setIsSeasonStatsLoading(false);
         });
+
+      return () => {
+        cancelled = true;
+      };
     }
   }, [selectedSeason, selectedUser]);
 
@@ -141,16 +148,22 @@ export function useUserProfile(selectedUser, initialSeasonTitle = null) {
   }, []);
 
   useEffect(() => {
-    fetchUserSummary().then(setUserSummaryData);
+    fetchUserSummary()
+      .then((data) => setUserSummaryData(Array.isArray(data) ? data : []))
+      .catch((err) => console.error("❌ getUserSummary 실패:", err));
   }, []);
 
   useEffect(() => {
-    if (!selectedSeason || userSummaryData.length === 0) return;
+    // ALL 시즌은 위의 getLeaderboard 경로가 담당. 여기서 처리하면 ALL 결과를 빈 배열로 덮어써서
+    // "해당 시즌 기록이 없습니다"가 뜨는 경우가 있었음 (getUserSummary가 늦게 도착할 때)
+    if (!selectedSeason || selectedSeason.TITLE === "ALL" || userSummaryData.length === 0) return;
 
+    let cancelled = false;
     setIsSeasonStatsLoading(true);
 
     fetchSeasonPrevRank()
       .then((prevRankList) => {
+        if (cancelled) return;
         const filtered = userSummaryData.filter((user) => user.SEASON === selectedSeason.TITLE);
 
         const prevMap = new Map(
@@ -176,9 +189,14 @@ export function useUserProfile(selectedUser, initialSeasonTitle = null) {
         setIsSeasonStatsLoading(false);
       })
       .catch((err) => {
+        if (cancelled) return;
         console.error("❌ 시즌 이전 랭크 가져오기 실패:", err);
         setIsSeasonStatsLoading(false);
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [selectedSeason, userSummaryData]);
 
   useEffect(() => {
