@@ -16,6 +16,7 @@ create table if not exists seasons (
 create table if not exists players (
   id         serial primary key,
   name       text not null unique,
+  nickname   text,                              -- 시트 NICKNAME 원문 (화면 표시용)
   classes    text[] not null default '{}',      -- 가능 클래스: 드/어/넥/슴
   base_mmr   numeric(8,2) not null default 5,   -- 시트의 MMR1
   is_active  boolean not null default true,
@@ -25,6 +26,7 @@ create table if not exists players (
 create table if not exists player_aliases (
   player_id int  not null references players(id) on delete cascade,
   alias     text not null,
+  sort_order int  not null default 0,          -- 시트 NICKNAME에 적힌 순서
   primary key (player_id, alias)
 );
 

@@ -9,8 +9,22 @@
 - `../scripts/import_sheets.py` — 시트 xlsx → DB 일회성 이관
 - `../scripts/verify_import.py` — DB 계산값과 시트 계산값 비교
 
+## 사이트에서 DB 읽기 켜기
+`app/api/gasApi/route.js`는 환경변수에 따라 DB 또는 GAS에서 답한다.
+
+| 변수 | 값 |
+|---|---|
+| `DATABASE_URL` | Supabase **Transaction pooler** 주소 (포트 6543) |
+| `DATA_SOURCE` | `db`일 때만 DB에서 읽음. 없거나 다른 값이면 지금처럼 전부 GAS |
+
+- DB로 옮긴 읽기 액션: `lib/server/actions.js`의 `readActions` (24개) + POST `getPlayersInfo`
+- 아직 GAS로 가는 것: `registerResult`(쓰기), 웹에서 안 쓰는 `getHeadToHeadClassRates`, `getHistoryData`, `getUsers`
+- **주의**: 경기 등록(웹·디스코드 봇)이 아직 시트에 쓰므로, 쓰기를 DB로 옮기기 전에 `DATA_SOURCE=db`를 켜면 새 경기가 사이트에 안 보인다.
+- DB 모드 응답은 `Cache-Control: s-maxage=30`으로 Vercel CDN에 30초 캐시된다.
+
 ## 순서
 1. Supabase SQL Editor에서 `schema.sql`, `views.sql` 내용을 차례로 실행
+   (2026-12-20에 이미 실행한 DB는 `migrations/002_alias_order.sql`만 추가로 실행)
 2. 구글 시트 D2_69_Main, D2_69_Snapshot을 xlsx로 내려받기
 3. 이관 실행
    ```

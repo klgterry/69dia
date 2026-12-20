@@ -116,13 +116,16 @@ def main():
                 warnings.append(f"Players 중복 이름 건너뜀: {name}")
                 continue
             cur.execute(
-                "insert into players (name, classes, base_mmr) values (%s,%s,%s) returning id",
-                (name, split_list(p.get("CLASS")), p.get("MMR1") or 5),
+                "insert into players (name, nickname, classes, base_mmr) values (%s,%s,%s,%s) returning id",
+                (name, p.get("NICKNAME"), split_list(p.get("CLASS")), p.get("MMR1") or 5),
             )
             pid = cur.fetchone()[0]
             player_id[name] = pid
-            for alias in dict.fromkeys(split_list(p.get("NICKNAME"))):
-                cur.execute("insert into player_aliases values (%s,%s)", (pid, alias))
+            for order, alias in enumerate(dict.fromkeys(split_list(p.get("NICKNAME")))):
+                cur.execute(
+                    "insert into player_aliases (player_id, alias, sort_order) values (%s,%s,%s)",
+                    (pid, alias, order),
+                )
 
         def ensure_player(name):
             if name not in player_id:
@@ -151,8 +154,7 @@ def main():
             title = hist_season.get(gn)
             if title in season_id:
                 return season_id[title]
-            if title == "시즌없음":  # GAS도 시즌 밖 경기로 처리했으므로 그대로 둔다
-                return None
+            # '시즌없음'은 경기 당시 Season 탭에 새 시즌이 아직 없어서 붙은 값이라 날짜로 다시 찾는다
             if title and title != "시즌없음":
                 warnings.append(f"게임 {gn}: History 시즌 '{title}'이 Season 탭에 없습니다")
             for s in seasons:

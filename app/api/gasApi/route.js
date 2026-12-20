@@ -1,4 +1,19 @@
+import { getSql, isDbEnabled } from "@/lib/server/db";
+import { getDataset } from "@/lib/server/dataset";
+import { readActions, getPlayersInfo } from "@/lib/server/actions";
+
 const GAS_URL = process.env.NEXT_PUBLIC_GAS_URL;
+
+// 웹 화면이 실제로 쓰는 POST 액션만 통과시킨다.
+// (예전에는 아무 POST나 GAS로 넘겨서 deleteMatch, deleteUser, restoreFromFile까지 외부에서 호출할 수 있었다.
+//  디스코드 봇은 GAS를 직접 부르므로 이 제한의 영향을 받지 않는다.)
+const ALLOWED_POST_ACTIONS = new Set(["getPlayersInfo", "registerResult"]);
+
+// 브라우저에 내려가면 안 되는 GET 액션
+const BLOCKED_GET_ACTIONS = new Set(["getRegisterPassword"]);
+
+// DB 모드 읽기 응답은 Vercel CDN에 잠깐 캐시한다 (경기 등록 직후 최대 30초 지연)
+const DB_CACHE_HEADER = "public, s-maxage=30, stale-while-revalidate=300";
 
 // GAS(Google Apps Script)는 부하가 걸리면 응답이 느려지거나
 // 간헐적으로 HTML 오류 페이지 / 빈 본문을 돌려준다.
@@ -29,11 +44,36 @@ function isValidJson(text) {
   }
 }
 
-export async function GET(req) {
-  if (!GAS_URL) return notConfigured();
+async function handleDbGet(action, searchParams) {
+  const params = Object.fromEntries(
+    ["username", "season", "playerA", "playerB", "limit", "sheet"].map((k) => [k, searchParams.get(k) || ""])
+  );
+  try {
+    const ds = await getDataset(getSql());
+    const result = readActions[action](ds, params, new Date());
+    return new Response(JSON.stringify(result), {
+      status: 200,
+      headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": DB_CACHE_HEADER },
+    });
+  } catch (error) {
+    console.error("🚨 DB GET 실패:", action, error.message);
+    return json({ error: "DB 요청 실패", details: error.message }, 500);
+  }
+}
 
+export async function GET(req) {
   const { searchParams } = new URL(req.url);
   const action = searchParams.get("action") || "";
+
+  if (BLOCKED_GET_ACTIONS.has(action)) {
+    return json({ error: "허용되지 않은 요청입니다." }, 403);
+  }
+  // DATA_SOURCE=db 이고 DB로 옮긴 액션이면 DB에서 답하고, 나머지는 기존처럼 GAS로 보낸다
+  if (isDbEnabled() && Object.hasOwn(readActions, action)) {
+    return handleDbGet(action, searchParams);
+  }
+
+  if (!GAS_URL) return notConfigured();
   const username = searchParams.get("username") || "";
   const season = searchParams.get("season") || "";
   const playerA = searchParams.get("playerA") || "";
@@ -92,11 +132,30 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
+  let body;
+  try {
+    body = await req.json();
+  } catch {
+    return json({ error: "Invalid JSON request" }, 400);
+  }
+  if (!ALLOWED_POST_ACTIONS.has(body?.action)) {
+    return json({ error: "허용되지 않은 요청입니다." }, 403);
+  }
+
+  if (isDbEnabled() && body.action === "getPlayersInfo") {
+    try {
+      const ds = await getDataset(getSql());
+      return json(getPlayersInfo(ds, Array.isArray(body.players) ? body.players : []), 200);
+    } catch (error) {
+      console.error("🚨 DB getPlayersInfo 실패:", error.message);
+      return json({ error: "DB 요청 실패", details: error.message }, 500);
+    }
+  }
+
   if (!GAS_URL) return notConfigured();
 
   // POST(결과 등록 등)는 멱등하지 않으므로 재시도하지 않는다.
   try {
-    const body = await req.json();
     const response = await fetch(GAS_URL, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
