@@ -134,9 +134,13 @@ export default function HomePage() {
       if (cancelled) return;
       const summaryList = Array.isArray(summary) ? summary : [];
       const prevList = Array.isArray(prevRankList) ? prevRankList : [];
-      // getCurrentSeasonSummary는 "경기가 있는 마지막 시즌"을 주므로, 새 시즌에 아직 경기가 없을 때
-      // 지난 시즌 순위가 새 시즌 이름으로 보이지 않게 항상 시즌 제목으로 거른다
-      const seasonUsers = summaryList.filter(user => user.SEASON === selectedSeason.TITLE);
+      // 최신 시즌: getCurrentSeasonSummary 결과를 그대로 쓴다 (예전 동작).
+      // 단, 그 결과가 목록에 있는 "다른(지난) 시즌" 것이면 새 시즌에 아직 경기가 없는 것이므로 비워 둔다.
+      const knownTitles = new Set(seasonList.map((s) => s.TITLE));
+      const summarySeason = summaryList[0]?.SEASON;
+      const seasonUsers = isLatestSeason
+        ? (summarySeason && summarySeason !== selectedSeason.TITLE && knownTitles.has(summarySeason) ? [] : summaryList)
+        : summaryList.filter(user => user.SEASON === selectedSeason.TITLE);
 
       // 병합: prevRank
       const merged = seasonUsers.map(user => {
@@ -300,9 +304,7 @@ export default function HomePage() {
               // ✅ 필터링 결과 없음
               <tr>
                 <td colSpan="6" className="text-center py-6 text-gray-400">
-                  {isCurrentSeason
-                    ? "아직 이번 시즌에 등록된 경기가 없습니다."
-                    : "😢 해당 시즌에는 조건을 만족하는 랭킹 유저가 없습니다."}
+                  😢 해당 시즌에는 조건을 만족하는 랭킹 유저가 없습니다.
                 </td>
               </tr>
             ) : (
