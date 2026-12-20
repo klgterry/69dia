@@ -15,12 +15,24 @@
 | 변수 | 값 |
 |---|---|
 | `DATABASE_URL` | Supabase **Transaction pooler** 주소 (포트 6543) |
-| `DATA_SOURCE` | `db`일 때만 DB에서 읽음. 없거나 다른 값이면 지금처럼 전부 GAS |
+| `DATA_SOURCE` | `db`일 때만 DB에서 읽고 씀. 없거나 다른 값이면 지금처럼 전부 GAS |
+| `REGISTER_PASSWORD` | 웹 결과 등록 비밀번호. 서버에서만 비교한다 (모드와 상관없이 필요) |
+| `BOT_API_TOKEN` | 디스코드 봇 전용 API(`/api/bot`) 토큰. 긴 무작위 문자열 |
 
 - DB로 옮긴 읽기 액션: `lib/server/actions.js`의 `readActions` (24개) + POST `getPlayersInfo`
-- 아직 GAS로 가는 것: `registerResult`(쓰기), 웹에서 안 쓰는 `getHeadToHeadClassRates`, `getHistoryData`, `getUsers`
-- **주의**: 경기 등록(웹·디스코드 봇)이 아직 시트에 쓰므로, 쓰기를 DB로 옮기기 전에 `DATA_SOURCE=db`를 켜면 새 경기가 사이트에 안 보인다.
+- 웹 결과 등록: `POST {action:"registerResult", password}` → 비밀번호 확인 후 DB 모드면 DB에, 아니면 GAS에 쓴다.
+  화면의 비밀번호 확인은 `checkRegisterPassword`. `getRegisterPassword`는 막혀 있다.
+- 아직 GAS로 가는 것: 웹에서 안 쓰는 `getHeadToHeadClassRates`, `getHistoryData`, `getUsers`
 - DB 모드 응답은 `Cache-Control: s-maxage=30`으로 Vercel CDN에 30초 캐시된다.
+
+## 디스코드 봇 API (`/api/bot`)
+GAS 웹앱과 같은 방식(GET `?action=`, POST JSON `{action, ...}`)이라 봇은 주소와 헤더만 바꾸면 된다.
+`Authorization: Bearer <BOT_API_TOKEN>`이 없거나 다르면 401. 구현은 `lib/server/writeActions.js`.
+
+- 쓰기: `registerResult`, `register`, `registerAlias`, `deleteAlias`, `deleteUser`(비활성화), `registerClass`, `deleteMatch`
+- `restoreLastBackup`(!최근결과삭제): 30분 안에 등록된 마지막 경기를 지운다
+- 시트 시절 관리 명령(`updateAllMMR`, `triggerBackupFromDiscord`, `cleanupBackups`, `generateSeasonSnapshot`)은 할 일이 없어 성공만 답한다.
+  통계·MMR·일별 순위는 경기 기록에서 매번 계산한다. 백업은 Supabase 백업을 쓴다.
 
 ## 순서
 1. Supabase SQL Editor에서 `schema.sql`, `views.sql` 내용을 차례로 실행

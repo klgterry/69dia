@@ -46,7 +46,9 @@ Client-side, prefer `lib/gasClient.js` (`gasGet(action, params)` / `gasPost(acti
 
 `db/` holds the schema (`schema.sql`: seasons, players, player_aliases, matches, match_players, coefficients, rules, daily_rank_snapshots) and SQL views; `scripts/import_sheets.py` imports the sheet xlsx exports. See `db/README.md`.
 
-`lib/server/actions.js` re-implements the GAS read actions in JS over an in-memory dataset loaded from the DB (`lib/server/dataset.js`, cached 30 s per instance). Response shapes deliberately match GAS (key names, order, `""` for blanks, Date → UTC ISO, minute-truncated dates). Verified against the sheets: DuoStats, HeadToHead(Class), RecentGames, UserLastPlayed match exactly; UserSummary differs only where the sheet's History had duplicated/missing rows. The route uses the DB only when `DATA_SOURCE=db` and `DATABASE_URL` are set; other actions fall back to GAS. POST is limited to `getPlayersInfo` and `registerResult`; `getRegisterPassword` is blocked.
+`lib/server/actions.js` re-implements the GAS read actions in JS over an in-memory dataset loaded from the DB (`lib/server/dataset.js`, cached 30 s per instance). Response shapes deliberately match GAS (key names, order, `""` for blanks, Date → UTC ISO, minute-truncated dates). Verified against the sheets: DuoStats, HeadToHead(Class), RecentGames, UserLastPlayed match exactly; UserSummary differs only where the sheet's History had duplicated/missing rows. The route uses the DB only when `DATA_SOURCE=db` and `DATABASE_URL` are set; other actions fall back to GAS. POST is limited to `getPlayersInfo`, `registerResult` and `checkRegisterPassword`; `registerResult` requires `password` matching the `REGISTER_PASSWORD` env var (checked server-side in both modes), and `getRegisterPassword` is blocked.
+
+`app/api/bot/route.js` is the Discord bot's API (GAS doGet/doPost compatible, `Authorization: Bearer $BOT_API_TOKEN`, always DB). Bot write actions live in `lib/server/writeActions.js` (`runBotAction`); the web `registerResult` uses the same code in DB mode.
 
 ### Everything renders client-side
 

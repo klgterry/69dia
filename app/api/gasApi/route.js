@@ -1,13 +1,21 @@
 import { getSql, isDbEnabled } from "@/lib/server/db";
-import { getDataset } from "@/lib/server/dataset";
+import { getDataset, invalidateDataset, loadDataset } from "@/lib/server/dataset";
 import { readActions, getPlayersInfo } from "@/lib/server/actions";
+import { runBotAction } from "@/lib/server/writeActions";
+import { safeEqual } from "@/lib/server/auth";
 
 const GAS_URL = process.env.NEXT_PUBLIC_GAS_URL;
 
 // 웹 화면이 실제로 쓰는 POST 액션만 통과시킨다.
 // (예전에는 아무 POST나 GAS로 넘겨서 deleteMatch, deleteUser, restoreFromFile까지 외부에서 호출할 수 있었다.
 //  디스코드 봇은 GAS를 직접 부르므로 이 제한의 영향을 받지 않는다.)
-const ALLOWED_POST_ACTIONS = new Set(["getPlayersInfo", "registerResult"]);
+const ALLOWED_POST_ACTIONS = new Set(["getPlayersInfo", "registerResult", "checkRegisterPassword"]);
+
+// 웹 결과 등록 비밀번호는 서버 환경 변수 REGISTER_PASSWORD로만 확인한다.
+// (예전에는 getRegisterPassword로 비밀번호 자체를 브라우저에 내려보내고 화면에서 비교했다.)
+function registerPasswordOk(password) {
+  return safeEqual(password, process.env.REGISTER_PASSWORD);
+}
 
 // 브라우저에 내려가면 안 되는 GET 액션
 const BLOCKED_GET_ACTIONS = new Set(["getRegisterPassword"]);
@@ -148,6 +156,28 @@ export async function POST(req) {
       return json(getPlayersInfo(ds, Array.isArray(body.players) ? body.players : []), 200);
     } catch (error) {
       console.error("🚨 DB getPlayersInfo 실패:", error.message);
+      return json({ error: "DB 요청 실패", details: error.message }, 500);
+    }
+  }
+
+  if (body.action === "checkRegisterPassword" || body.action === "registerResult") {
+    if (!process.env.REGISTER_PASSWORD) {
+      return json({ error: "REGISTER_PASSWORD not configured" }, 500);
+    }
+    const ok = registerPasswordOk(body.password);
+    if (body.action === "checkRegisterPassword") return json({ ok }, 200);
+    if (!ok) return json({ error: "등록 비밀번호가 올바르지 않습니다." }, 401);
+    delete body.password; // GAS로는 넘기지 않는다
+  }
+
+  if (isDbEnabled() && body.action === "registerResult") {
+    try {
+      const sql = getSql();
+      const result = await runBotAction(sql, await loadDataset(sql), body, () => loadDataset(sql));
+      invalidateDataset();
+      return json(result, result?.error ? 400 : 200);
+    } catch (error) {
+      console.error("🚨 DB registerResult 실패:", error.message);
       return json({ error: "DB 요청 실패", details: error.message }, 500);
     }
   }

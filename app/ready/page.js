@@ -41,9 +41,10 @@ async function fetchPlayerInfo(players) {
   return data.players;
 }
 
-async function fetchRegisterPassword() {
-  const data = await gasGet("getRegisterPassword");
-  return data.password;
+// 비밀번호는 서버에서만 확인한다 (환경 변수 REGISTER_PASSWORD)
+async function checkRegisterPassword(password) {
+  const data = await gasPost("checkRegisterPassword", { password });
+  return data.ok === true;
 }
 
 async function fetchUserSummary() {
@@ -142,7 +143,6 @@ export default function TeamPage() {
   const [registerPassword, setRegisterPassword] = useState("");
   const [showConfirmPopup, setShowConfirmPopup] = useState(false);
   const [inputPassword, setInputPassword] = useState("");
-  const [correctPassword, setCorrectPassword] = useState("");
   const [isPasswordError, setIsPasswordError] = useState(false);
   const [isConfirmPhase, setIsConfirmPhase] = useState(false);
   const [isRegisterPressed, setIsRegisterPressed] = useState(false); // 클릭 효과
@@ -589,19 +589,15 @@ export default function TeamPage() {
     return "";
   };
 
-  useEffect(() => {
-    if (showRegisterPopup) {
-      fetchRegisterPassword().then(setCorrectPassword);
+  const handlePasswordSubmit = async () => {
+    let ok = false;
+    try {
+      ok = await checkRegisterPassword(inputPassword);
+    } catch (error) {
+      console.error("❌ 비밀번호 확인 실패:", error);
     }
-  }, [showRegisterPopup]);
-
-  const handlePasswordSubmit = () => {
-    if (inputPassword === correctPassword) {
-      setIsPasswordError(false);
-      setIsConfirmPhase(true);
-    } else {
-      setIsPasswordError(true);
-    }
+    setIsPasswordError(!ok);
+    if (ok) setIsConfirmPhase(true);
   };
   
   const getKSTGameNumber = () => {
@@ -647,6 +643,7 @@ export default function TeamPage() {
         win_score: winScore,
         lose_score: loseScore,
         submitted_by: inputSubmittedBy || "웹 사용자",
+        password: inputPassword,
       };
   
       console.log("📦 보낼 payload:", payload);
