@@ -1,0 +1,28 @@
+# PostgreSQL(Supabase) 이전
+
+## 파일
+- `schema.sql` — 원본 데이터 테이블 (시즌, 유저, 별명, 경기, 경기 참가자, MMR 계수, 규칙, 하루 순위 기록)
+- `views.sql` — 시트 파생 탭을 대신하는 통계 뷰
+  - `v_match_players` — 참가자 기준 경기 한 줄 (History 대체)
+  - `v_season_player_stats` — 시즌별 승수·클래스별 승수·순위·평점 (UserSummary 대체)
+  - `v_player_mmr` — 전체 기간 MMR, 클래스별 MMR (Players의 MMR6, DMMR6~SMMR6 대체)
+- `../scripts/import_sheets.py` — 시트 xlsx → DB 일회성 이관
+- `../scripts/verify_import.py` — DB 계산값과 시트 계산값 비교
+
+## 순서
+1. Supabase SQL Editor에서 `schema.sql`, `views.sql` 내용을 차례로 실행
+2. 구글 시트 D2_69_Main, D2_69_Snapshot을 xlsx로 내려받기
+3. 이관 실행
+   ```
+   pip install openpyxl "psycopg[binary]"
+   set DATABASE_URL=postgresql://postgres.<프로젝트>:<비밀번호>@<호스트>:5432/postgres
+   python scripts/import_sheets.py D2_69_Main.xlsx D2_69_Snapshot.xlsx
+   ```
+4. 검증: `python scripts/verify_import.py D2_69_Main.xlsx D2_69_UserData.xlsx`
+
+## 2026-12-20 시험 이관 결과 (업로드된 시트 기준)
+- 시즌 23, 유저 100, 경기 2,042, 하루 순위 기록 4,446행
+- 시즌 요약 576행 중 대부분 일치. 불일치는 25.7월·25.11월 시즌에 몰려 있고, 원인은 시트 History의 오류
+  (게임 250701221034·251123231919가 16행으로 중복, 250727202558은 2행만 있음). DB는 Results 기준이라 중복 없이 셈.
+- MMR은 99명 중 약 17명이 0.1~1.5 차이. 시트 Players의 누적 카운터가 Results와 몇 경기씩 어긋나 있음
+  (예: 규석문 시트 1,417경기 vs Results 1,414경기). 린스의 클래스 MMR은 정확히 10 차이로, 시트 값이 예전 기본 MMR로 계산된 채 남은 것으로 보임.
