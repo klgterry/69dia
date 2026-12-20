@@ -160,8 +160,8 @@ def main():
                     return season_id[str(s["TITLE"]).strip()]
             return None
 
-        # 경기
-        n_matches = 0
+        # 경기 (행을 모아 한꺼번에 보낸다: executemany는 파이프라인으로 왕복을 줄인다)
+        match_rows, mp_rows = [], []
         for r in results:
             gn = int(r["GAME_NUMBER"])
             played_at = kst(r["TIMESTAMP"])
@@ -173,22 +173,26 @@ def main():
             if len(set(names)) != 8:
                 warnings.append(f"게임 {gn}: 같은 유저가 두 번 들어 있습니다. 건너뜀 ({names})")
                 continue
-            cur.execute(
-                "insert into matches (game_number, played_at, season_id, win_score, lose_score, submitted_by)"
-                " values (%s,%s,%s,%s,%s,%s) returning id",
-                (gn, played_at, season_for(gn, played_at), int(r["WIN_SCORE"]), int(r["LOSE_SCORE"]),
-                 r.get("REGISTER_DISCORD_ID")),
-            )
-            mid = cur.fetchone()[0]
+            match_rows.append((gn, played_at, season_for(gn, played_at), int(r["WIN_SCORE"]),
+                               int(r["LOSE_SCORE"]), r.get("REGISTER_DISCORD_ID")))
             for is_winner, team in ((True, winners), (False, losers)):
                 for name, cls in team:
                     before, after = hist_mmr.get((gn, name), (None, None))
-                    cur.execute(
-                        "insert into match_players (match_id, player_id, is_winner, class, mmr_before, mmr_after)"
-                        " values (%s,%s,%s,%s,%s,%s)",
-                        (mid, ensure_player(name), is_winner, cls, before or None, after or None),
-                    )
-            n_matches += 1
+                    mp_rows.append((gn, ensure_player(name), is_winner, cls, before or None, after or None))
+
+        cur.executemany(
+            "insert into matches (game_number, played_at, season_id, win_score, lose_score, submitted_by)"
+            " values (%s,%s,%s,%s,%s,%s)",
+            match_rows,
+        )
+        cur.execute("select game_number, id from matches")
+        match_id = dict(cur.fetchall())
+        cur.executemany(
+            "insert into match_players (match_id, player_id, is_winner, class, mmr_before, mmr_after)"
+            " values (%s,%s,%s,%s,%s,%s)",
+            [(match_id[gn], *rest) for gn, *rest in mp_rows],
+        )
+        n_matches = len(match_rows)
 
         # MMR 계수
         keys = coef_rows[0]
@@ -213,6 +217,7 @@ def main():
         n_daily = 0
         skipped_daily = collections.Counter()
         seen = set()
+        daily_rows = []
         for d in daily:
             title = str(d.get("SEASON") or "").strip()
             name = str(d.get("PLAYER") or "").strip()
@@ -224,11 +229,9 @@ def main():
             if key in seen:
                 continue
             seen.add(key)
-            cur.execute(
-                "insert into daily_rank_snapshots values (%s,%s,%s,%s,%s)",
-                (day, season_id[title], player_id[name], int(d["RANK"]), int(d["WINS"])),
-            )
+            daily_rows.append((day, season_id[title], player_id[name], int(d["RANK"]), int(d["WINS"])))
             n_daily += 1
+        cur.executemany("insert into daily_rank_snapshots values (%s,%s,%s,%s,%s)", daily_rows)
         for k, n in skipped_daily.items():
             warnings.append(f"DailySnapshot: 시즌/유저 '{k}'를 찾지 못해 {n}행 건너뜀")
 
