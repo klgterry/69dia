@@ -15,6 +15,8 @@ export default function UserPickerGrid({
   columns = 8,
   maxHeight = 260,
   placeholder = "이름 검색",
+  searchable = true,
+  framed = true,
 }) {
   const [query, setQuery] = useState("");
   const selectedSet = useMemo(() => new Set(selected.filter(Boolean)), [selected]);
@@ -26,7 +28,12 @@ export default function UserPickerGrid({
   }, [users, query]);
 
   return (
-    <div className="w-full rounded-lg border border-[#4a3f2c] bg-[#1b1f2a]/90 p-3 shadow-inner">
+    <div
+      className={
+        framed ? "w-full rounded-lg border border-[#4a3f2c] bg-[#1b1f2a]/90 p-3 shadow-inner" : "w-full"
+      }
+    >
+      {searchable && (
       <div className="mb-3 flex items-center gap-3">
         <div className="relative flex-1">
           <input
@@ -52,6 +59,7 @@ export default function UserPickerGrid({
           {query ? ` / ${users.length}` : ""}명
         </span>
       </div>
+      )}
 
       <div
         className="grid gap-1.5 overflow-y-auto pr-1"

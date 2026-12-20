@@ -15,6 +15,7 @@ import {
   buildTeamsByProposal,
 } from "@/lib/teamBalancer";
 import { gasGet, gasPost } from "@/lib/gasClient";
+import UserPickerGrid from "@/components/UserPickerGrid";
 
 
 async function fetchLeaderboard() {
@@ -116,6 +117,9 @@ function fmtTeam(arr) {
 
 export default function TeamPage() {
   const [players, setPlayers] = useState("");
+  // 입력창에 이미 들어간 이름 (클래스 표기 "(드)" 등은 떼고 비교)
+  const baseName = (s) => s.replace(/\(.*\)\s*$/, "").trim();
+  const selectedNames = players.split(",").map(baseName).filter(Boolean);
   const [selectedClasses, setSelectedClasses] = useState({});
   const [showClassPanel, setShowClassPanel] = useState(false);
   const [isClassButtonPressed, setIsClassButtonPressed] = useState(false);
@@ -917,25 +921,26 @@ export default function TeamPage() {
     className="object-fill" // 비율 무시하고 컨테이너 꽉 채움
   />
 
-          <div className="absolute top-1/2 left-[54%] transform -translate-x-1/2 -translate-y-1/2 flex flex-wrap justify-left gap-1 w-[90%]">
+          <div className="absolute top-1/2 left-[54%] transform -translate-x-1/2 -translate-y-1/2 w-[86%]">
             {isTop10Loading ? (
               <span className="text-white text-sm">🚀 즐겨찾기 데이터를 불러오는 중입니다...</span>
             ) : (
-              leaderboardTop10.map((player) => (
-                <button
-                  key={player}
-                  onClick={() => {
-                    const nameList = players.split(",").map(p => p.trim()).filter(p => p.length > 0);
-                    if (!nameList.includes(player)) {
-                      const newList = [...nameList, player];
-                      setPlayers(newList.join(",") + ",");
-                    }
-                  }}
-                  className="px-3 py-1 text-white bg-transparent border border-white rounded-full shadow-md hover:bg-white hover:text-gray-900 transition-all duration-200 text-sm"
-                >
-                  {player}
-                </button>
-              ))
+              <UserPickerGrid
+                users={leaderboardTop10}
+                selected={selectedNames}
+                columns={8}
+                maxHeight={76}
+                searchable={false}
+                framed={false}
+                onSelect={(player) => {
+                  const nameList = players.split(",").map(p => p.trim()).filter(p => p.length > 0);
+                  // 이미 들어간 유저를 다시 누르면 빼고, 아니면 추가
+                  const newList = nameList.some((n) => baseName(n) === player)
+                    ? nameList.filter((n) => baseName(n) !== player)
+                    : [...nameList, player];
+                  setPlayers(newList.length ? newList.join(",") + "," : "");
+                }}
+              />
             )}
           </div>
         </div>
