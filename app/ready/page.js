@@ -290,7 +290,20 @@ export default function TeamPage() {
       console.log(`👤 ${username} → preferred: ${JSON.stringify(preferred)}, recent: ${recent}`);
     });
 
-    const playerData = await fetchPlayerInfo(playerList);
+    let playerData;
+    try {
+      playerData = (await fetchPlayerInfo(playerList)) || [];
+    } catch (e) {
+      console.error("getPlayersInfo 실패:", e);
+      playerData = [];
+    }
+    // 등록되지 않은 이름(오타 등)이 있으면 팀 생성 중 오류로 멈추지 않게 먼저 알려준다
+    const foundNames = new Set(playerData.map((p) => p.username));
+    const unknownNames = playerList.filter((name) => !foundNames.has(name));
+    if (unknownNames.length > 0) {
+      alert(`🚨 등록되지 않은 유저가 있습니다: ${unknownNames.join(", ")}\n이름을 확인해주세요.`);
+      return;
+    }
     const classCheck = checkClassDistribution(playerData);
     if (!classCheck.ok) {
       alert(`🚨 클래스 분포가 부족합니다!\n❌ 부족한 클래스: ${classCheck.missing.join(", ")}`);
