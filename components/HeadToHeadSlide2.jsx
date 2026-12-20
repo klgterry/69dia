@@ -728,7 +728,11 @@ const handleLoadClass = async () => {
           {loadingUsers ? (
             <div className="text-center text-neutral-300 py-6">Loading users…</div>
           ) : (
-            <div className="flex flex-wrap justify-center gap-3 max-w-[800px]">
+            <div
+              className={`flex flex-wrap justify-center gap-3 max-w-[800px] overflow-y-auto pr-1 ${
+                selectedUserA && selectedUserB ? "max-h-[276px]" : "max-h-[470px]"
+              }`}
+            >
               {!selectedUserA
                 ? userList.map((u) => (
                     <button
