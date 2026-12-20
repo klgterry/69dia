@@ -61,7 +61,8 @@ export default function PrizePage() {
   const [userSummary, setUserSummary] = useState([]);
   const [selectedSeason, setSelectedSeason] = useState(null);
   const [rouletteItems, setRouletteItems] = useState([]);
-  const [selectedYear, setSelectedYear] = useState("2026");
+  // 연도는 데이터에서 계산 (하드코딩하면 새해 시즌이 목록에 안 나옴). null = 가장 최근 연도
+  const [selectedYear, setSelectedYear] = useState(null);
 
   function getParticipantsBySeason(data, season) {
   return data
@@ -99,7 +100,7 @@ export default function PrizePage() {
   useEffect(() => {
     fetchPrizeData()
       .then((data) => {
-        setPrizeData(data);
+        setPrizeData(Array.isArray(data) ? data : []);
         setLoading(false);
       })
       .catch((error) => {
@@ -108,7 +109,9 @@ export default function PrizePage() {
       });
 
       // ✅ userSummary도 함께 불러오기
-      fetchUserSummary().then((data) => setUserSummary(data));
+      fetchUserSummary()
+        .then((data) => setUserSummary(Array.isArray(data) ? data : []))
+        .catch((err) => console.error("🚨 유저 요약 불러오기 실패(룰렛 참여자):", err));
   }, []);
 
   if (error) return <div>Error: {error}</div>;
@@ -130,8 +133,13 @@ export default function PrizePage() {
     return null;
   }
 
+  const yearOptions = Array.from(
+    new Set([...prizeData.map((row) => getYearFromSeason(row.season)).filter(Boolean), "2025", "2026"])
+  ).sort();
+  const currentYear = selectedYear ?? yearOptions[yearOptions.length - 1];
+
   const yearFilteredPrizeData = prizeData
-  .filter((row) => getYearFromSeason(row.season) === selectedYear)
+  .filter((row) => getYearFromSeason(row.season) === currentYear)
   .slice(0, 12);
 
   return (
@@ -176,15 +184,18 @@ export default function PrizePage() {
         {/* 연도 드롭다운 (표 오른쪽 상단) */}
         <div className="absolute top-[40px] right-[30px] z-50 pr-5">
           <select
-            value={selectedYear}
+            value={currentYear}
             onChange={(e) => {
               setSelectedYear(e.target.value);
               setSelectedSeason(null); // 룰렛 모달 열려있으면 닫기(선택)
             }}
             className="bg-gray-800 text-white border border-gray-600 rounded px-3 py-2 text-lg font-bold"
           >
-            <option value="2025">2025</option>
-            <option value="2026">2026</option>
+            {yearOptions.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
           </select>
         </div>
 

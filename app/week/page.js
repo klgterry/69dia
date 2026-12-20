@@ -4,6 +4,8 @@
 import { useEffect, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { gasGet } from "@/lib/gasClient";
+import LoadError from "@/components/LoadError";
 
 /* ===== ALL SEASONS 불러오기 ===== */
 async function fetchLeaderboardForAllSeason() {
@@ -77,26 +79,33 @@ export default function WeekPage() {
   const [allSeason, setAllSeason] = useState([]); // ALL SEASONS
   const [isLoading, setIsLoading] = useState(true);
   const [allSeasonStreak, setAllSeasonStreak] = useState([]);
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
   async function fetchAll() {
     setIsLoading(true);
+    setLoadError(false);
     try {
-      const [winsRes, streaksRes, duosRes, seasonsRes, seasonsStreakRes] = await Promise.all([
-        fetch("/api/gasApi?action=getWeeklyRanking"),
-        fetch("/api/gasApi?action=getWeeklyWinStreakRanking"),
-        fetch("/api/gasApi?action=getWeeklyDuoRanking"),
-        fetchLeaderboardForAllSeason(), // 이미 json 파싱된 형태로 반환
-        fetch("/api/gasApi?action=getAllSeasonsStreakRanking"), // ✅ 통산 연승
+      // 한 요청이 실패해도 나머지 표는 보이도록 각각 처리 (예전에는 하나만 실패해도 전부 빈 화면)
+      const results = await Promise.allSettled([
+        gasGet("getWeeklyRanking"),
+        gasGet("getWeeklyWinStreakRanking"),
+        gasGet("getWeeklyDuoRanking"),
+        fetchLeaderboardForAllSeason(), // { players }
+        gasGet("getAllSeasonsStreakRanking"), // ✅ 통산 연승
       ]);
+      const failed = results.filter((r) => r.status === "rejected");
+      failed.forEach((r) => console.error("❌ 데이터 로딩 실패:", r.reason));
+      if (failed.length > 0) setLoadError(true);
 
-      const [winsData, streaksData, duosData, seasonsData, seasonsStreakData] = await Promise.all([
-        winsRes.json(),
-        streaksRes.json(),
-        duosRes.json(),
-        Promise.resolve(seasonsRes), // 이미 JSON 파싱 완료 형태
-        seasonsStreakRes.json(),
-      ]);
+      const valueOf = (r, fallback) => (r.status === "fulfilled" ? r.value : fallback);
+      const asArray = (v) => (Array.isArray(v) ? v : []);
+      const winsData = asArray(valueOf(results[0], []));
+      const streaksData = asArray(valueOf(results[1], []));
+      const duosData = asArray(valueOf(results[2], [])).filter((d) => typeof d?.DUO === "string");
+      const seasonsData = valueOf(results[3], { players: [] });
+      const seasonsStreakData = valueOf(results[4], []);
 
       // 주간 3종 정렬 + 랭크 부여
       const sortedWins = assignRanks([...winsData].sort((a, b) => b.WINS - a.WINS), "WINS");
@@ -108,7 +117,7 @@ export default function WeekPage() {
       setDuos(sortedDuos);
 
       // 통산 승수(기존)
-      setAllSeason(seasonsData.players || []);
+      setAllSeason(seasonsData?.players || []);
 
       // ✅ 통산 연승(신규): 다양한 응답 포맷 대응
       const streakArrRaw = Array.isArray(seasonsStreakData)
@@ -133,12 +142,13 @@ export default function WeekPage() {
       console.error("❌ 데이터 로딩 실패:", err);
       setAllSeason([]);
       setAllSeasonStreak([]);
+      setLoadError(true);
     } finally {
       setIsLoading(false);
     }
   }
   fetchAll();
-}, []);
+}, [reloadKey]);
 
 
   function assignRanks(data, key = "WINS") {
@@ -249,6 +259,12 @@ export default function WeekPage() {
       </nav>
 
       <div className="mt-10 mx-auto w-full max-w-[800px] px-6">
+        {loadError && !isLoading && (
+          <LoadError
+            message="일부 랭킹을 불러오지 못했습니다."
+            onRetry={() => setReloadKey((k) => k + 1)}
+          />
+        )}
         <div className="grid gap-10 grid-cols-1">
           {/* ===== LEFT: Hot Players / LAST WEEK ===== */}
           <section

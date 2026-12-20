@@ -52,6 +52,7 @@ async function fetchUserDuoStats() {
 export default function HistoryPage() {
   const [gameHistory, setGameHistory] = useState([]);
   const [games, setGames] = useState([]);
+  const [historyStatus, setHistoryStatus] = useState("loading"); // loading | done | error
   const router = useRouter();
 
   useEffect(() => {
@@ -63,11 +64,15 @@ export default function HistoryPage() {
   useEffect(() => {
     fetchGameHistory()
       .then((data) => {
-        if (data.games) {
-          setGameHistory(data.games.slice(0, 5)); // 🔥 최근 10개만 표시
+        if (Array.isArray(data?.games)) {
+          setGameHistory(data.games.slice(0, 5)); // 🔥 최근 5개만 표시
         }
+        setHistoryStatus("done");
       })
-      .catch((error) => console.error("Error fetching game history:", error));
+      .catch((error) => {
+        console.error("Error fetching game history:", error);
+        setHistoryStatus("error");
+      });
   }, []);
 
   return (
@@ -188,7 +193,11 @@ export default function HistoryPage() {
             ) : (
               <tr>
                 <td colSpan="4" className="text-center p-4 text-gray-400">
-                  🚀 게임 이력을 불러오는 중...
+                  {historyStatus === "loading"
+                    ? "🚀 게임 이력을 불러오는 중..."
+                    : historyStatus === "error"
+                    ? "⚠️ 게임 이력을 불러오지 못했습니다. 새로고침해 주세요."
+                    : "아직 등록된 경기가 없습니다."}
                 </td>
               </tr>
             )}
