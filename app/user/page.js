@@ -8,6 +8,7 @@ import UserStatsSection from "@/components/UserStatsSection";
 import { gasGet } from "@/lib/gasClient";
 import { useUserProfile } from "@/components/user/useUserProfile";
 import UserProfilePanel from "@/components/user/UserProfilePanel";
+import UserPickerGrid from "@/components/UserPickerGrid";
 
 async function fetchUserList() {
   return gasGet("getFilteredUsers");
@@ -68,7 +69,7 @@ export default function UserPage() {
       </nav>
 
       {/* 유저 선택 버튼 */}
-      <div className="overflow-x-auto whitespace-nowrap my-6 mx-auto">
+      <div className="my-6 mx-auto">
       <p className="text-center mt-10 text-sm text-gray-400">
         ※ Total 5 게임 이상부터 조회 가능합니다.
         <span className="mx-2 text-gray-600">|</span>
@@ -77,24 +78,18 @@ export default function UserPage() {
         {isUserListLoading ? (
           <p className="text-gray-400 text-sm text-center">🚀데이터를 불러오는 중입니다...</p>
         ) : (
-          <div className="relative w-[824px] h-[220px] mx-auto my-6 rounded-lg p-4 bg-[#353f54]">
-
-            <div className="flex flex-wrap justify-left gap-1 w-full h-full items-center">
-            {userList.map((user) => (
-            <button
-              key={user}
-              onClick={() => {
+          <div className="w-[824px] mx-auto mt-6 mb-16">
+            <UserPickerGrid
+              users={userList}
+              selected={[selectedUser]}
+              columns={8}
+              maxHeight={220}
+              onSelect={(user) => {
                 setSelectedUser(user);
                 const all = seasonList.find((s) => s.TITLE === "ALL");
                 if (all) setSelectedSeason(all);
               }}
-              className="px-3 py-1 text-white border border-white rounded-full shadow-md hover:bg-white hover:text-gray-900 transition-all duration-200 text-sm"
-            >
-              {user}
-            </button>
-          ))}
-
-            </div>
+            />
           </div>
         )}
       </div>
