@@ -11,6 +11,7 @@ import { readActions } from "@/lib/server/actions";
 import { runBotAction } from "@/lib/server/writeActions";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 const READ_ONLY_POST = new Set(["getPlayersInfo", "getSeasonList", "getUserInfo", "getRecentMatches", "getMatch", "getBackupFileList"]);
 

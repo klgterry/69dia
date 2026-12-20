@@ -1,8 +1,10 @@
-import { getSql, isDbEnabled } from "@/lib/server/db";
+import { getSql, isDbEnabled, withTimeout } from "@/lib/server/db";
 import { getDataset, invalidateDataset, loadDataset } from "@/lib/server/dataset";
 import { readActions, getPlayersInfo } from "@/lib/server/actions";
 import { runBotAction } from "@/lib/server/writeActions";
 import { safeEqual } from "@/lib/server/auth";
+
+export const maxDuration = 60;
 
 const GAS_URL = process.env.NEXT_PUBLIC_GAS_URL;
 
@@ -57,7 +59,7 @@ async function handleDbGet(action, searchParams) {
     ["username", "season", "playerA", "playerB", "limit", "sheet"].map((k) => [k, searchParams.get(k) || ""])
   );
   try {
-    const ds = await getDataset(getSql());
+    const ds = await withTimeout(getDataset(getSql()));
     const result = readActions[action](ds, params, new Date());
     return new Response(JSON.stringify(result), {
       status: 200,
@@ -152,7 +154,7 @@ export async function POST(req) {
 
   if (isDbEnabled() && body.action === "getPlayersInfo") {
     try {
-      const ds = await getDataset(getSql());
+      const ds = await withTimeout(getDataset(getSql()));
       return json(getPlayersInfo(ds, Array.isArray(body.players) ? body.players : []), 200);
     } catch (error) {
       console.error("🚨 DB getPlayersInfo 실패:", error.message);
