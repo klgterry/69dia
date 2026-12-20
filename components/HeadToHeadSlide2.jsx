@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { gasGet } from "@/lib/gasClient";
 import Image from "next/image";
+import UserPickerGrid from "@/components/UserPickerGrid";
 import { RotateCcw } from "lucide-react";
 
 /********************
@@ -728,47 +729,38 @@ const handleLoadClass = async () => {
           {loadingUsers ? (
             <div className="text-center text-neutral-300 py-6">Loading users…</div>
           ) : (
-            <div
-              className={`flex flex-wrap justify-center gap-3 max-w-[800px] overflow-y-auto pr-1 ${
-                selectedUserA && selectedUserB ? "max-h-[276px]" : "max-h-[470px]"
-              }`}
-            >
-              {!selectedUserA
-                ? userList.map((u) => (
-                    <button
-                      key={u}
-                      onClick={() => {
-                        dlog("select A:", u);
-                        setSelectedUserA(u);
-                        setSelectedUserB("");
-                        setPairRows(null);
-                        setClassRows(null);
-                      }}
-                      className="px-4 py-2 rounded text-sm bg-gray-700 hover:bg-gray-600"
-                    >
-                      {u}
-                    </button>
-                  ))
-                : availableUsers.map((u) => (
-                    <button
-                      key={u}
-                      onClick={() => {
-                        dlog("select B:", u);
-                        // 즉시 로딩 전환 & 기존 결과 비우기
-                        setLoadingPair(true);
-                        setPairRows(null);
-                        setClassRows(null);
-                        setSelectedUserB(u);
-                        setClassKey(""); // 🔸 추가
-                        classInflightRef.current = null; // 🔸 추가
-                      }}
-                      className={`px-4 py-2 rounded text-sm ${
-                        selectedUserB === u ? "bg-green-600" : "bg-gray-700 hover:bg-gray-600"
-                      }`}
-                    >
-                      {u}
-                    </button>
-                  ))}
+            <div className="w-full max-w-[800px] mx-auto">
+              <p className="mb-2 text-center text-sm text-gray-300">
+                {!selectedUserA
+                  ? "👆 첫 번째 유저를 선택하세요"
+                  : !selectedUserB
+                  ? `👆 ${selectedUserA}의 상대를 선택하세요`
+                  : "다른 상대를 누르면 바로 바뀝니다"}
+              </p>
+              <UserPickerGrid
+                users={!selectedUserA ? userList : availableUsers}
+                selected={[selectedUserB]}
+                columns={8}
+                maxHeight={selectedUserA && selectedUserB ? 150 : 380}
+                onSelect={(u) => {
+                  if (!selectedUserA) {
+                    dlog("select A:", u);
+                    setSelectedUserA(u);
+                    setSelectedUserB("");
+                    setPairRows(null);
+                    setClassRows(null);
+                    return;
+                  }
+                  dlog("select B:", u);
+                  // 즉시 로딩 전환 & 기존 결과 비우기
+                  setLoadingPair(true);
+                  setPairRows(null);
+                  setClassRows(null);
+                  setSelectedUserB(u);
+                  setClassKey("");
+                  classInflightRef.current = null;
+                }}
+              />
             </div>
           )}
         </div>
