@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { gasGet } from "@/lib/gasClient";
 import Image from "next/image";
 import { RotateCcw } from "lucide-react";
 
@@ -17,6 +18,7 @@ const dgroup = (label, fn) => {
 };
 
 /* -------------------- 시즌: 하드코딩 -------------------- */
+// getSeasonList 실패 시에만 쓰는 예비 목록
 const staticSeasonList = [
   { TITLE: "25. 3월 시즌" },
   { TITLE: "25. 4월 시즌1" },
@@ -303,16 +305,26 @@ export default function HeadToHeadSlide2({
   // 🔹 in-flight 클래스 요청 공유용
   const classInflightRef = useRef(null); // { key: string, promise: Promise<void> } | null
 
-  /* 1) 시즌 목록 선로드 + 최신 시즌 디폴트 (하드코딩) */
+  /* 1) 시즌 목록 선로드 (DB의 getSeasonList, 실패 시 고정 목록) + 디폴트 ALL */
   useEffect(() => {
-    const seasons = Array.from(new Set(HARDCODED_SEASONS.filter(Boolean)));
-    setSeasonList(["ALL", ...seasons]);
+    let cancelled = false;
     setSelectedSeason("ALL");
+    setSeasonList(["ALL", ...Array.from(new Set(HARDCODED_SEASONS.filter(Boolean)))]);
 
-    dgroup("init seasons(hardcoded)", () => {
-      dlog("seasons:", seasons);
-      dlog("default season: ALL");
-    });
+    gasGet("getSeasonList")
+      .then((data) => {
+        if (cancelled) return;
+        const titles = (Array.isArray(data) ? data : [])
+          .map((s) => s?.TITLE)
+          .filter((t) => typeof t === "string" && t.trim() !== "");
+        if (titles.length > 0) setSeasonList(["ALL", ...Array.from(new Set(titles))]);
+        dlog("seasons(db):", titles);
+      })
+      .catch((e) => console.error("시즌 목록 불러오기 실패, 고정 목록 사용:", e));
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   /* 2) 시즌 바뀌면 그 시즌의 유저 리스트 구성 (A/B 및 페어 결과 초기화) */

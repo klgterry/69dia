@@ -6,6 +6,14 @@ import { useRouter } from "next/navigation";
 import { gasGet } from "@/lib/gasClient";
 import LoadError from "@/components/LoadError";
 
+// getSeasonList 실패 시에만 쓰는 예비 목록
+const FALLBACK_SEASON_LIST = [
+  "25. 3월 시즌", "25. 4월 시즌1", "25. 4월 시즌2", "25. 5월 시즌", "25. 6월 시즌", "25. 7월 시즌",
+  "25. 8월 시즌", "25. 9월 시즌", "25. 10월 시즌", "25. 11월 시즌", "25. 12월 시즌",
+  "26. 1월 시즌", "26. 2월 시즌", "26. 3월 시즌", "26. 4월 시즌", "26. 5월 시즌", "26. 6월 시즌",
+  "26. 7월 시즌", "26. 8월 시즌", "26. 9월 시즌", "26. 10월 시즌", "26. 11월 시즌", "26. 12월 시즌",
+].map((TITLE) => ({ TITLE }));
+
 async function fetchSeasonList() {
   const response = await fetch("/api/gasApi?action=getSeasonList");
   if (!response.ok) {
@@ -81,34 +89,28 @@ export default function HomePage() {
   }, []);*/
 
   useEffect(() => {
-    const staticSeasonList = [
-      { TITLE: "25. 3월 시즌" },
-      { TITLE: "25. 4월 시즌1" },
-      { TITLE: "25. 4월 시즌2" },
-      { TITLE: "25. 5월 시즌" },
-      { TITLE: "25. 6월 시즌" },
-      { TITLE: "25. 7월 시즌" },
-      { TITLE: "25. 8월 시즌" },
-      { TITLE: "25. 9월 시즌" },
-      { TITLE: "25. 10월 시즌" },
-      { TITLE: "25. 11월 시즌" },
-      { TITLE: "25. 12월 시즌" },
-      { TITLE: "26. 1월 시즌" },
-      { TITLE: "26. 2월 시즌" },
-      { TITLE: "26. 3월 시즌" },
-      { TITLE: "26. 4월 시즌" },
-      { TITLE: "26. 5월 시즌" },
-      { TITLE: "26. 6월 시즌" },
-      { TITLE: "26. 7월 시즌" },
-      { TITLE: "26. 8월 시즌" },
-      { TITLE: "26. 9월 시즌" },
-      { TITLE: "26. 10월 시즌" },
-      { TITLE: "26. 11월 시즌" },
-      { TITLE: "26. 12월 시즌" },
-    ];
-
-    setSeasonList(staticSeasonList);
-    setSelectedSeason(staticSeasonList[staticSeasonList.length - 1]);
+    // 시즌 목록은 DB(getSeasonList)에서 읽는다. 매달 시즌이 자동으로 생성되므로 배포 없이 새 시즌이 나타남.
+    // 실패하면 예전 고정 목록으로 대신 보여준다.
+    let cancelled = false;
+    gasGet("getSeasonList")
+      .then((data) => {
+        const list = (Array.isArray(data) ? data : [])
+          .filter((s) => s && typeof s.TITLE === "string" && s.TITLE.trim() !== "")
+          .map((s) => ({ TITLE: s.TITLE }));
+        return list.length > 0 ? list : FALLBACK_SEASON_LIST;
+      })
+      .catch((err) => {
+        console.error("🚨 시즌 목록 불러오기 실패, 고정 목록 사용:", err);
+        return FALLBACK_SEASON_LIST;
+      })
+      .then((list) => {
+        if (cancelled) return;
+        setSeasonList(list);
+        setSelectedSeason(list[list.length - 1]);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const isCurrentSeason = selectedSeason?.TITLE === seasonList.at(-1)?.TITLE;
@@ -132,9 +134,9 @@ export default function HomePage() {
       if (cancelled) return;
       const summaryList = Array.isArray(summary) ? summary : [];
       const prevList = Array.isArray(prevRankList) ? prevRankList : [];
-      const seasonUsers = isLatestSeason
-        ? summaryList // 이미 필터링된 최신 시즌 데이터
-        : summaryList.filter(user => user.SEASON === selectedSeason.TITLE);
+      // getCurrentSeasonSummary는 "경기가 있는 마지막 시즌"을 주므로, 새 시즌에 아직 경기가 없을 때
+      // 지난 시즌 순위가 새 시즌 이름으로 보이지 않게 항상 시즌 제목으로 거른다
+      const seasonUsers = summaryList.filter(user => user.SEASON === selectedSeason.TITLE);
 
       // 병합: prevRank
       const merged = seasonUsers.map(user => {

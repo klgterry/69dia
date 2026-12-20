@@ -56,9 +56,9 @@ Every page and most shared components are `"use client"` and fetch their own dat
 
 GAS response shapes are inconsistent (array vs `{ok, result}` vs `{players}`, `PLAYER` vs `username`), so consumers normalize defensively — see `app/week/page.js` `fetchLeaderboardForAllSeason`.
 
-### Season list is hardcoded in two places
+### Seasons are created automatically every month
 
-The season dropdown array (`{ TITLE: "26. 8월 시즌" }`, ~19 entries) is duplicated in `app/page.js` and `components/HeadToHeadSlide2.jsx`, even though a `getSeasonList` action exists (its call sites are commented out). **Opening a new season means editing both arrays and deploying** — this is what the `N차커밋(N월 시즌 시작)` commits do. (Note: `components/user/useUserProfile.js` does call `getSeasonList` at runtime.)
+In DB mode, `lib/server/seasons.js` creates the month's season row on the first dataset load after it starts (`loadDataset` → `ensureMonthlySeason`). Rule (same as the sheet): title `"YY. M월 시즌"`, from the 1st 05:00 KST to the next month's 1st 04:00 KST; it is skipped if any existing season already covers "now" (manual special seasons). `app/page.js` and `components/HeadToHeadSlide2.jsx` read the list from `getSeasonList` and only fall back to their hardcoded arrays if that call fails, so a new season needs no code change or deploy. `getCurrentSeasonSummary` still returns the last season *with games* (`app/ready/page.js` relies on that for recent classes); the home page filters it by the selected season title.
 
 ### Team balancing
 
