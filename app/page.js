@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { gasGet } from "@/lib/gasClient";
+import LoadError from "@/components/LoadError";
 
 async function fetchSeasonList() {
   const response = await fetch("/api/gasApi?action=getSeasonList");
@@ -16,9 +17,16 @@ async function fetchSeasonList() {
 }
 
 async function fetchUserSummary() {
-  const response = await fetch("/api/gasApi?action=getUserSummary");
-  if (!response.ok) throw new Error("요약 데이터를 가져오지 못했습니다.");
-  return await response.json(); // [{ SEASON, PLAYER, TOTAL_WINS, TOTAL_RANK, D_WINS, D_RANK, ... }]
+  return gasGet("getUserSummary"); // [{ SEASON, PLAYER, TOTAL_WINS, TOTAL_RANK, D_WINS, D_RANK, ... }]
+}
+
+// "", "-", null 등 값이 없으면 null (Number("")가 0이 되어 평점 0.0으로 보이는 것을 막음)
+function toRating(value) {
+  if (value === null || value === undefined) return null;
+  const text = String(value).trim();
+  if (text === "" || text === "-") return null;
+  const n = Number(text);
+  return Number.isFinite(n) ? n : null;
 }
 
 async function fetchSeasonPrevRank() {
@@ -30,6 +38,8 @@ export default function HomePage() {
   const [seasonList, setSeasonList] = useState([]);
   const [selectedSeason, setSelectedSeason] = useState(null);
   const [isLoading, setIsLoading] = useState(true); // ✅ 로딩 상태 별도 관리
+  const [loadError, setLoadError] = useState(false);
+  const [reloadKey, setReloadKey] = useState(0);
 
   const router = useRouter();
 
@@ -106,24 +116,30 @@ export default function HomePage() {
   useEffect(() => {
   if (!selectedSeason || seasonList.length === 0) return;
 
+  // 시즌을 빠르게 바꿀 때 늦게 도착한 이전 시즌 응답이 화면을 덮어쓰지 않도록 함
+  let cancelled = false;
   setIsLoading(true);
+  setLoadError(false);
 
   const isLatestSeason = selectedSeason.TITLE === seasonList.at(-1)?.TITLE;
 
   const summaryPromise = isLatestSeason
-    ? fetch("/api/gasApi?action=getCurrentSeasonSummary").then(res => res.json())
+    ? gasGet("getCurrentSeasonSummary")
     : fetchUserSummary();
 
   Promise.all([summaryPromise, fetchSeasonPrevRank()])
     .then(([summary, prevRankList]) => {
+      if (cancelled) return;
+      const summaryList = Array.isArray(summary) ? summary : [];
+      const prevList = Array.isArray(prevRankList) ? prevRankList : [];
       const seasonUsers = isLatestSeason
-        ? summary // 이미 필터링된 최신 시즌 데이터
-        : summary.filter(user => user.SEASON === selectedSeason.TITLE);
+        ? summaryList // 이미 필터링된 최신 시즌 데이터
+        : summaryList.filter(user => user.SEASON === selectedSeason.TITLE);
 
       // 병합: prevRank
       const merged = seasonUsers.map(user => {
-        const rating = user.RATING_5PT === "-" ? null : Number(user.RATING_5PT);
-        const prev = prevRankList.find(p => p.SEASON === user.SEASON && p.PLAYER === user.PLAYER);
+        const rating = toRating(user.RATING_5PT);
+        const prev = prevList.find(p => p.SEASON === user.SEASON && p.PLAYER === user.PLAYER);
         return {
           username: user.PLAYER,
           wins: Number(user.TOTAL_WINS),
@@ -140,7 +156,7 @@ export default function HomePage() {
       // 정렬: 승수 기준
       merged.sort((a, b) => {
         if (b.wins === a.wins) {
-          return a.username.localeCompare(b.username, "ko");
+          return String(a.username).localeCompare(String(b.username), "ko");
         }
         return b.wins - a.wins;
       });
@@ -149,10 +165,17 @@ export default function HomePage() {
       setIsLoading(false);
     })
     .catch((err) => {
+      if (cancelled) return;
       console.error("🚨 데이터 로딩 실패:", err);
+      setLeaderboard([]);
+      setLoadError(true);
       setIsLoading(false);
     });
-}, [selectedSeason, seasonList]);
+
+  return () => {
+    cancelled = true;
+  };
+}, [selectedSeason, seasonList, reloadKey]);
 
   
   // 👇 이건 .map() 위쪽에 추가해줘 (JSX 밖에서)
@@ -264,7 +287,14 @@ export default function HomePage() {
                   🚀 랭킹 데이터를 불러오는 중입니다...
                 </td>
               </tr>
-            ) : leaderboard.length === 0 ? (
+            ) : loadError ? (
+              // ✅ 불러오기 실패 (빈 결과와 구분)
+              <tr>
+                <td colSpan="6" className="py-4">
+                  <LoadError message="랭킹 데이터를 불러오지 못했습니다." onRetry={() => setReloadKey((k) => k + 1)} />
+                </td>
+              </tr>
+            ) : playersToDisplay.length === 0 ? (
               // ✅ 필터링 결과 없음
               <tr>
                 <td colSpan="6" className="text-center py-6 text-gray-400">
