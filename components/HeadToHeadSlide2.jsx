@@ -729,7 +729,7 @@ const handleLoadClass = async () => {
           {loadingUsers ? (
             <div className="text-center text-neutral-300 py-6">Loading users…</div>
           ) : (
-            <div className="w-full max-w-[800px] mx-auto">
+            <div className="relative -left-3 w-full max-w-[800px] mx-auto">
               <p className="mb-2 text-center text-sm text-gray-300">
                 {!selectedUserA
                   ? "👆 첫 번째 유저를 선택하세요"
