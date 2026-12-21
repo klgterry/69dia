@@ -716,7 +716,13 @@ export default function TeamPage() {
   const renderTeamSlot = (team, initialTeam, setTeam, player, index) => (
     <div key={index} className={`p-1.5 h-10 flex items-center justify-center rounded ${getDropdownBgClass(player.username)}`}>
       {!teamsGenerated ? (
-        <Slot nameList={team.map((p) => p.username)} finalName={player.username} delay={index * 200} />
+        <Slot
+          nameList={team.map((p) => p.username)}
+          finalName={player.username}
+          delay={index * 200}
+          // 완료 후 드롭다운과 같은 모양 (팀 색 배경, 가운데 정렬)
+          className="text-white w-full h-full flex items-center justify-center truncate"
+        />
       ) : (
         <select
           value={player.username}
@@ -726,10 +732,10 @@ export default function TeamPage() {
             updated[index] = selectedPlayer;
             setTeam(updated);
           }}
-          className="bg-gray-800 text-white rounded p-1 text-sm w-full"
+          className="bg-transparent text-white w-full h-full text-center [text-align-last:center] cursor-pointer"
         >
           {initialTeam.map((p, idx) => (
-            <option key={`${p.username}-${idx}`} value={p.username}>
+            <option key={`${p.username}-${idx}`} value={p.username} className="bg-gray-800">
               {p.username}
             </option>
           ))}

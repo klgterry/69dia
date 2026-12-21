@@ -3,7 +3,7 @@
 
 import { useEffect, useState, useRef } from "react";
 
-export default function Slot({ nameList, finalName, delay = 0, duration = 2000 }) {
+export default function Slot({ nameList, finalName, delay = 0, duration = 2000, className = "p-1 bg-opacity-100 w-18 h-10 flex items-center justify-center" }) {
   const [currentName, setCurrentName] = useState("");
   const audioRef = useRef(null);
   const intervalRef = useRef(null);
@@ -52,7 +52,7 @@ export default function Slot({ nameList, finalName, delay = 0, duration = 2000 }
   }, [nameList, finalName, delay, duration]);
 
   return (
-    <div className="p-1 bg-opacity-100 w-18 h-10 flex items-center justify-center">
+    <div className={className}>
       {currentName || "..."}
     </div>
   );
