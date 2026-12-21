@@ -1027,9 +1027,23 @@ export default function TeamPage() {
                 </label>
               </div>
               {team.length ? (
-                <div className="grid grid-cols-2 gap-2">
-                  {team.map((player, index) => renderTeamSlot(team, initialTeam, setTeam, player, index))}
-                </div>
+                <ol className="space-y-1.5">
+                  {/* 1~4는 캐릭터 픽 순서라 PC처럼 순서대로 한 줄씩, 초상화로 순서 표시 */}
+                  {team.map((player, index) => (
+                    <li key={index} className="flex items-center gap-2">
+                      {/* PC 팀 이미지와 같은 순서의 캐릭터 초상화 (드루 → 어쌔 → 네크 → 팔라) */}
+                      <div className="relative w-9 h-9 shrink-0 rounded overflow-hidden border border-black/40">
+                        <Image
+                          src={`/icons/classes/${["druid", "oracle", "necro", "summoner"][index] || "druid"}.jpg`}
+                          alt={`${index + 1}번`}
+                          fill
+                          className="object-cover"
+                        />
+                      </div>
+                      <div className="flex-1">{renderTeamSlot(team, initialTeam, setTeam, player, index)}</div>
+                    </li>
+                  ))}
+                </ol>
               ) : (
                 <p className="text-sm text-gray-300 text-center py-3">8명을 입력하고 MIX!를 누르세요</p>
               )}
@@ -1140,7 +1154,7 @@ export default function TeamPage() {
           </div>
         </div>
         {/* 하단 버튼 영역 */}
-        <div className="flex justify-center mt-8 gap-4">
+        <div className="flex justify-center mt-8 gap-4 max-md:mb-16">
           {/* 🟢 경기결과 복사 버튼 */}
           <button
             className="w-48 h-12"
