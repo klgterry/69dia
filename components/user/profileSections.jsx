@@ -143,7 +143,7 @@ export function UserSeasonStats({
           ) : (
             <div className="w-[24px] h-[24px]" />
           )}
-          <div className="text-right text-1xl pr-30">
+          <div className="text-right text-1xl pr-30 max-md:pr-0">
             ⭐{fmt5(allRowRating5)} {/* ← ★ 여기만 5점제 */}
           </div>
         </div>

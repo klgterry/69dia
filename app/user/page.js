@@ -9,6 +9,7 @@ import { gasGet } from "@/lib/gasClient";
 import { useUserProfile } from "@/components/user/useUserProfile";
 import UserProfilePanel from "@/components/user/UserProfilePanel";
 import UserPickerGrid from "@/components/UserPickerGrid";
+import useIsMobile from "@/components/useIsMobile";
 
 async function fetchUserList() {
   return gasGet("getFilteredUsers");
@@ -16,6 +17,7 @@ async function fetchUserList() {
 
 export default function UserPage() {
   const router = useRouter();
+  const isMobile = useIsMobile();
   const [userList, setUserList] = useState([]);
   const [isUserListLoading, setIsUserListLoading] = useState(true);
   const [selectedUser, setSelectedUser] = useState(null);
@@ -34,7 +36,7 @@ export default function UserPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4">
+    <div className="min-h-screen bg-gray-900 text-white p-4 max-md:p-3">
       {/* 네비게이션 바 */}
       <nav className="site-top-nav flex justify-start items-center space-x-6 bg-gray-800 p-2 rounded-lg shadow-md text-lg font-bold tracking-widest pl-4">
         <div className="relative w-12 h-12">
@@ -70,7 +72,7 @@ export default function UserPage() {
 
       {/* 유저 선택 버튼 */}
       <div className="my-6 mx-auto">
-      <p className="text-center mt-10 text-sm text-gray-400">
+      <p className="text-center mt-10 max-md:mt-1 text-sm max-md:text-xs text-gray-400">
         ※ Total 5 게임 이상부터 조회 가능합니다.
         <span className="mx-2 text-gray-600">|</span>
         <span className="text-white">👆 유저를 선택해주세요.</span>
@@ -78,11 +80,11 @@ export default function UserPage() {
         {isUserListLoading ? (
           <p className="text-gray-400 text-sm text-center">🚀데이터를 불러오는 중입니다...</p>
         ) : (
-          <div className="w-[824px] mx-auto mt-6 mb-16">
+          <div className="w-[824px] max-md:w-full mx-auto mt-6 mb-16 max-md:mb-6">
             <UserPickerGrid
               users={userList}
               selected={[selectedUser]}
-              columns={8}
+              columns={isMobile ? 4 : 8}
               maxHeight={220}
               onSelect={(user) => {
                 setSelectedUser(user);
