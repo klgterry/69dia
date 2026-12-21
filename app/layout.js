@@ -2,6 +2,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import ViewportFixer from './ViewportFixer'; // 경로에 맞게 수정
 import "./globals.css";
 import Footer from "@/components/Footer";
+import NavImagePreloader from "@/components/NavImagePreloader";
 
 
 export function generateMetadata() {
@@ -48,6 +49,7 @@ export default function RootLayout({ children }) {
     <html lang="en">
       <body className={`${geistSans.variable} ${geistMono.variable} bg-black text-white flex flex-col min-h-screen`}>
   <ViewportFixer />
+  <NavImagePreloader />
   <main className="flex-grow">{children}</main>
   <Footer />
 </body>
