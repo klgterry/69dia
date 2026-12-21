@@ -759,9 +759,10 @@ useEffect(() => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
           {CLASS_ORDER.map((aC) => (
             <div key={aC} className="flex flex-col items-stretch gap-2">
-              {/* 좌측 A 클래스 아이콘 */}
+              {/* 좌측 A 클래스 아이콘 + VS */}
               <div className="flex items-center gap-2 mb-1">
                 <ClassIcon src={CLASS_ICON[aC]} alt={aC} size={28} />
+                <span className="text-neutral-200 text-sm">VS</span>
               </div>
 
               {/* B 클래스 4줄 */}
