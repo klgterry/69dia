@@ -5,6 +5,7 @@ import { gasGet } from "@/lib/gasClient";
 import Image from "next/image";
 import UserPickerGrid from "@/components/UserPickerGrid";
 import { RotateCcw } from "lucide-react";
+import useIsMobile from "@/components/useIsMobile";
 
 /********************
  * DEBUG UTILITIES  *
@@ -274,14 +275,7 @@ export default function HeadToHeadSlide2({
   slotRightPct = 72, // B
 }) {
   // 폰 화면(폭 768 미만)에서는 배경 프레임 없는 세로 카드 레이아웃을 쓴다
-  const [isMobile, setIsMobile] = useState(false);
-  useEffect(() => {
-    const mq = window.matchMedia("(max-width: 767px)");
-    const update = () => setIsMobile(mq.matches);
-    update();
-    mq.addEventListener("change", update);
-    return () => mq.removeEventListener("change", update);
-  }, []);
+  const isMobile = useIsMobile();
 
   // 전역 시즌
   const [seasonList, setSeasonList] = useState([]);

@@ -143,7 +143,7 @@ export default function PrizePage() {
   .slice(0, 12);
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
+    <div className="min-h-screen bg-gray-900 text-white p-6 max-md:p-3">
       {/* 네비게이션 바 */}
       <nav className="site-top-nav flex justify-start items-center space-x-6 bg-gray-800 p-2 rounded-lg shadow-md text-lg font-bold tracking-widest pl-4">
               {/* 로고 */}
@@ -179,8 +179,63 @@ export default function PrizePage() {
                 ))}
             </nav>
 
+      {/* 폰: 시즌별 카드 목록 */}
+      <section className="md:hidden mt-2">
+        <div className="flex items-center justify-between mb-3">
+          <h2 className="text-xl font-bold text-yellow-400">🎁 시즌 상품</h2>
+          <select
+            value={currentYear}
+            onChange={(e) => {
+              setSelectedYear(e.target.value);
+              setSelectedSeason(null);
+            }}
+            className="bg-gray-800 text-white border border-gray-600 rounded px-3 py-1.5 font-bold"
+          >
+            {yearOptions.map((year) => (
+              <option key={year} value={year}>
+                {year}
+              </option>
+            ))}
+          </select>
+        </div>
+        <ul className="space-y-2">
+          {yearFilteredPrizeData.map((row, idx) => (
+            <li key={idx} className="rounded-xl border border-cyan-900/70 bg-black/80 p-3">
+              <div className="flex items-center justify-between">
+                <span className="text-lg font-bold">{row.season || "-"}</span>
+                <button
+                  className="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm"
+                  onClick={() => handleSpinRoulette(row.season)}
+                >
+                  룰렛
+                </button>
+              </div>
+              <dl className="mt-2 space-y-1 text-sm">
+                <div className="flex gap-2">
+                  <dt className="shrink-0 text-yellow-400 font-bold w-16">상품후원</dt>
+                  <dd className="text-gray-100">{row.sponsor || "-"}</dd>
+                </div>
+                <div className="flex gap-2">
+                  <dt className="shrink-0 text-yellow-400 font-bold w-16">상품당첨</dt>
+                  <dd className="text-gray-100">{row.winner || "-"}</dd>
+                </div>
+              </dl>
+              {(row.sponsor_detail || row.winner_detail) && (
+                <details className="mt-2 text-xs text-gray-300">
+                  <summary className="cursor-pointer text-gray-400">자세히</summary>
+                  <div className="mt-1 whitespace-pre-wrap">
+                    {row.sponsor_detail && <p>후원: {row.sponsor_detail}</p>}
+                    {row.winner_detail && <p className="mt-1">당첨: {row.winner_detail}</p>}
+                  </div>
+                </details>
+              )}
+            </li>
+          ))}
+        </ul>
+      </section>
+
       {/* 표 영역 */}
-      <div className="relative w-[800px] h-[1100px] mx-auto mt-10">
+      <div className="max-md:hidden relative w-[800px] h-[1100px] mx-auto mt-10">
         {/* 연도 드롭다운 (표 오른쪽 상단) */}
         <div className="absolute top-[40px] right-[30px] z-50 pr-5">
           <select
@@ -449,7 +504,7 @@ function RouletteModal({ season, participants, onClose }) {
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-70 z-50 flex items-start justify-center overflow-auto">
-      <div className="bg-white p-6 rounded-lg shadow-lg text-black w-[600px] relative space-y-4 mt-30">
+      <div className="bg-white p-6 max-md:p-4 rounded-lg shadow-lg text-black w-[600px] max-md:w-[94vw] relative space-y-4 mt-30 max-md:mt-6 max-md:mb-24">
         <button
           className="absolute top-2 right-3 text-xl font-bold text-gray-500 hover:text-black"
           onClick={onClose}
@@ -457,7 +512,7 @@ function RouletteModal({ season, participants, onClose }) {
           ✕
         </button>
 
-        <h2 className="text-2xl font-bold mb-2">🎯 시즌 {season} 룰렛 설정</h2>
+        <h2 className="text-2xl max-md:text-xl max-md:pr-6 font-bold mb-2">🎯 시즌 {season} 룰렛 설정</h2>
 
         {/* 랭킹 범위 */}
         
@@ -486,7 +541,7 @@ function RouletteModal({ season, participants, onClose }) {
               {filteredUsers.map((user, idx) => (
                 <div
                   key={idx}
-                  className="px-2 py-1 bg-gray-700 text-white text-sm rounded text-left min-w-[90px] flex-1 basis-[calc(16.6%-0.5rem)] max-w-[calc(16.6%-0.5rem)]"
+                  className="px-2 py-1 bg-gray-700 text-white text-sm rounded text-left min-w-[90px] flex-1 basis-[calc(16.6%-0.5rem)] max-w-[calc(16.6%-0.5rem)] max-md:basis-[calc(33%-0.5rem)] max-md:max-w-[calc(33%-0.5rem)] max-md:min-w-0"
                 >
                   {user.rank}위 {user.name}
                 </div>

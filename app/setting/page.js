@@ -44,8 +44,8 @@ function RulePanel() {
   }, []);
 
   return (
-    <section className="mt-16">
-      <div className="bg-gray-800 p-8 rounded-lg max-w-3xl mx-auto overflow-x-auto">
+    <section className="mt-16 max-md:mt-6">
+      <div className="bg-gray-800 p-8 max-md:p-3 rounded-lg max-w-3xl mx-auto overflow-x-auto">
         <h2 className="text-center text-xl font-semibold">📜 게임 규칙</h2>
 
         {loading ? (
@@ -54,7 +54,7 @@ function RulePanel() {
             <p className="mt-2">로딩 중...</p>
           </div>
         ) : (
-          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-8">
+          <div className="mt-6 grid grid-cols-1 sm:grid-cols-2 gap-8 max-md:gap-0">
             {/* 좌측 */}
             <div>
               {groupedRules.slice(0, Math.ceil(groupedRules.length / 2)).map((group, i) => (
@@ -122,7 +122,7 @@ export default function SettingPage() {
   
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
+    <div className="min-h-screen bg-gray-900 text-white p-6 max-md:p-3">
       {/* 네비게이션 바 */}
       <nav className="site-top-nav flex justify-start items-center space-x-6 bg-gray-800 p-2 rounded-lg shadow-md text-lg font-bold tracking-widest pl-4">
         {/* 로고 */}
@@ -159,12 +159,12 @@ export default function SettingPage() {
         ))}
       </nav>
     {/* ✅ 패널을 수직 중앙에 배치하기 위한 flex-grow 영역 */}
-    <div className="mt-12 flex flex-col items-center">
+    <div className="mt-12 max-md:mt-3 flex flex-col items-center">
   {/* 타이틀 */}
-  <h1 className="text-4xl font-serif tracking-wide mb-10">PK setting</h1>
+  <h1 className="text-4xl max-md:text-2xl font-serif tracking-wide mb-10 max-md:mb-4">PK setting</h1>
 
   {/* 버튼 행 */}
-  <div className="w-full max-w-4xl flex flex-wrap items-center justify-center gap-8 px-6 overflow-visible">
+  <div className="w-full max-w-4xl flex flex-wrap items-center justify-center gap-8 max-md:gap-3 px-6 max-md:px-0 overflow-visible max-md:grid max-md:grid-cols-2 max-md:justify-items-center">
     {classOptions.map(({ name, key, url }) => {
       const isSelected = selected === key;
       const src =

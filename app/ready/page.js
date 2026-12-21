@@ -16,6 +16,7 @@ import {
 } from "@/lib/teamBalancer";
 import { gasGet, gasPost } from "@/lib/gasClient";
 import UserPickerGrid from "@/components/UserPickerGrid";
+import useIsMobile from "@/components/useIsMobile";
 
 
 async function fetchLeaderboard() {
@@ -116,6 +117,7 @@ function fmtTeam(arr) {
 // ================== END DEBUG UTILS (ADD) ====================
 
 export default function TeamPage() {
+  const isMobile = useIsMobile();
   const [players, setPlayers] = useState("");
   // 입력창에 이미 들어간 이름 (클래스 표기 "(드)" 등은 떼고 비교)
   const baseName = (s) => s.replace(/\(.*\)\s*$/, "").trim();
@@ -710,8 +712,34 @@ export default function TeamPage() {
   };
   
   
+  // 팀 슬롯 한 칸 (슬롯 애니메이션 → 생성 후에는 교체용 드롭다운). 폰 레이아웃에서 사용
+  const renderTeamSlot = (team, initialTeam, setTeam, player, index) => (
+    <div key={index} className={`p-1.5 h-10 flex items-center justify-center rounded ${getDropdownBgClass(player.username)}`}>
+      {!teamsGenerated ? (
+        <Slot nameList={team.map((p) => p.username)} finalName={player.username} delay={index * 200} />
+      ) : (
+        <select
+          value={player.username}
+          onChange={(e) => {
+            const selectedPlayer = initialTeam.find((p) => p.username === e.target.value);
+            const updated = [...team];
+            updated[index] = selectedPlayer;
+            setTeam(updated);
+          }}
+          className="bg-gray-800 text-white rounded p-1 text-sm w-full"
+        >
+          {initialTeam.map((p, idx) => (
+            <option key={`${p.username}-${idx}`} value={p.username}>
+              {p.username}
+            </option>
+          ))}
+        </select>
+      )}
+    </div>
+  );
+
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
+    <div className="min-h-screen bg-gray-900 text-white p-6 max-md:p-3">
       {/* 네비게이션 바 */}
       <nav className="site-top-nav flex justify-start items-center space-x-6 bg-gray-800 p-2 rounded-lg shadow-md text-lg font-bold tracking-widest pl-4">
         {/* 로고 */}
@@ -749,19 +777,19 @@ export default function TeamPage() {
       </nav>
 
       <div className="flex flex-col items-center">
-        <h1 className="text-left text-4xl font-bold mt-10 mb-2 pr-115">
+        <h1 className="text-left text-4xl max-md:text-2xl font-bold mt-10 max-md:mt-1 mb-2 pr-115 max-md:pr-0 max-md:self-start">
           * MMR 팀 생성 (
           <span className={`${playerCount === 8 ? "text-green-400" : "text-red-400"} font-bold`}>
             {playerCount} </span>
           / 8명)
         </h1>
-        <div className="flex items-center mr-[120px] mb-4 -mt-4">
+        <div className="flex items-center mr-[120px] mb-4 -mt-4 max-md:mr-0 max-md:mt-0 max-md:mb-2 max-md:flex-wrap max-md:justify-center max-md:gap-x-1">
           <button
             onMouseDown={() => setIsGuideButtonPressed(true)}
             onMouseUp={() => setIsGuideButtonPressed(false)}
             onMouseLeave={() => setIsGuideButtonPressed(false)}
             onClick={() => setShowGuide(true)}
-            className="mb-6 w-[115px] h-[90px] mr-[10px]"
+            className="mb-6 w-[115px] h-[90px] mr-[10px] max-md:order-2 max-md:w-[80px] max-md:h-[62px] max-md:mb-0 max-md:mr-0"
           >
             <Image
               src={
@@ -801,7 +829,7 @@ export default function TeamPage() {
               playSound("class_open.mp3");
             }}
             disabled={!isReady}
-            className="mb-6 w-[53px] h-[90px]" // 원하는 사이즈 조절 가능
+            className="mb-6 w-[53px] h-[90px] max-md:order-3 max-md:w-[38px] max-md:h-[62px] max-md:mb-0" // 원하는 사이즈 조절 가능
           >
             <Image
               src={
@@ -817,13 +845,13 @@ export default function TeamPage() {
             />
           </button>
 
-          <div className="relative w-[470px] h-[60px] mb-6">
+          <div className="relative w-[470px] h-[60px] mb-6 max-md:order-1 max-md:w-full max-md:mb-1">
             <input
               type="text"
               value={players}
               onChange={(e) => setPlayers(e.target.value)}
               placeholder="플레이어 이름을 ,로 구분해서 입력"
-              className="w-[450px] h-[60px] pl-3 pr-4 text-white bg-transparent border-none outline-none text-lg mb-6"
+              className="w-[450px] max-md:w-full h-[60px] max-md:h-[52px] pl-3 pr-4 max-md:pl-14 max-md:pr-10 text-white bg-transparent border-none outline-none text-lg max-md:text-base mb-6"
               style={{
                 backgroundImage: "url('/icons/inputs/player_input_frame.png')", // ✅ 원하는 이미지 경로
                 backgroundSize: "100% 100%",
@@ -865,7 +893,7 @@ export default function TeamPage() {
               generateTeams();
               setTimeout(() => setIsMixPressed(false), 500);
             }}
-            className="mb-6 ml-[-10px]"
+            className="mb-6 ml-[-10px] max-md:order-4 max-md:mb-0 max-md:ml-0 max-md:w-[88px]"
             disabled={!isReady} // 시각적으로도 비활성화
           >
             <Image
@@ -900,7 +928,7 @@ export default function TeamPage() {
 
               setTimeout(() => setIsCopyResultPressed(false), 500);
             }}
-            className="mb-6 ml-[10px]"
+            className="mb-6 ml-[10px] max-md:order-5 max-md:mb-0 max-md:ml-0 max-md:w-[120px]"
           >
             <Image
               src={isCopyResultPressed ? "/icons/buttons/copy_result_pressed.png" : "/icons/buttons/copy_result.png"}
@@ -913,23 +941,23 @@ export default function TeamPage() {
         </div>
 
         {/* 즐겨찾기 영역 (배경 이미지 + 버튼 오버레이) */}
-        <div className="relative w-[820px] h-[100px] mx-auto -mt-10">
+        <div className="relative w-[820px] h-[100px] mx-auto -mt-10 max-md:w-full max-md:h-auto max-md:mt-2 max-md:rounded-xl max-md:border max-md:border-gray-700 max-md:bg-gray-800/60 max-md:p-2">
           <Image
     src="/icons/labels/favorite_title.png"
     alt="즐겨찾기 제목"
     fill
-    className="object-fill" // 비율 무시하고 컨테이너 꽉 채움
+    className="object-fill max-md:hidden" // 비율 무시하고 컨테이너 꽉 채움
   />
 
-          <div className="absolute top-1/2 left-[54%] transform -translate-x-1/2 -translate-y-1/2 w-[86%]">
+          <div className="absolute top-1/2 left-[54%] transform -translate-x-1/2 -translate-y-1/2 w-[86%] max-md:static max-md:translate-x-0 max-md:translate-y-0 max-md:w-full">
             {isTop10Loading ? (
               <span className="text-white text-sm">🚀 즐겨찾기 데이터를 불러오는 중입니다...</span>
             ) : (
               <UserPickerGrid
                 users={leaderboardTop10}
                 selected={selectedNames}
-                columns={8}
-                maxHeight={76}
+                columns={isMobile ? 4 : 8}
+                maxHeight={isMobile ? 130 : 76}
                 searchable={false}
                 framed={false}
                 onSelect={(player) => {
@@ -945,12 +973,12 @@ export default function TeamPage() {
           </div>
         </div>
 
-        <div className="flex items-center mt-6 mb-2">
-          <h1 className="text-left text-4xl font-bold">
+        <div className="flex items-center mt-6 mb-2 max-md:w-full max-md:mt-4 max-md:justify-between">
+          <h1 className="text-left text-4xl max-md:text-2xl font-bold">
             * 팀 생성 결과
           </h1>
 
-          <div className="flex items-center gap-2 mr-4 pr-100 ml-5">
+          <div className="flex items-center gap-2 mr-4 pr-100 ml-5 max-md:pr-0 max-md:mr-0 max-md:ml-2 max-md:text-sm">
             {[
               { value: 3, label: "3선승" },
               { value: 4, label: "4선승" },
@@ -976,7 +1004,39 @@ export default function TeamPage() {
           </div>
 
         </div>
-        <div className="flex justify-center items-center relative">
+        {/* 폰: 두 팀을 위아래 카드로 */}
+        <div className="md:hidden w-full space-y-3">
+          {[
+            ["아랫팀", teamA, initialTeamA, setTeamA, teamAScore, setTeamAScore, "bg-red-900/70 border-red-700"],
+            ["윗팀", teamB, initialTeamB, setTeamB, teamBScore, setTeamBScore, "bg-cyan-900/60 border-cyan-700"],
+          ].map(([label, team, initialTeam, setTeam, score, setScore, cls]) => (
+            <div key={label} className={`rounded-xl border p-3 ${cls}`}>
+              <div className="flex items-center justify-between mb-2">
+                <span className="text-lg font-bold">{label}</span>
+                <label className="flex items-center gap-2 text-sm">
+                  score
+                  <select
+                    value={score}
+                    onChange={(e) => setScore(Number(e.target.value))}
+                    className="bg-gray-800 text-white p-1 rounded-lg text-xl font-bold"
+                  >
+                    {[...Array(winTarget + 1).keys()].map((num) => (
+                      <option key={num} value={num}>{num}</option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+              {team.length ? (
+                <div className="grid grid-cols-2 gap-2">
+                  {team.map((player, index) => renderTeamSlot(team, initialTeam, setTeam, player, index))}
+                </div>
+              ) : (
+                <p className="text-sm text-gray-300 text-center py-3">8명을 입력하고 MIX!를 누르세요</p>
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="max-md:hidden flex justify-center items-center relative">
           {/* Combined Team Image */}
           {/* 팀 생성 완료 전과 후에 다른 이미지를 표시 */}
           {teamsGenerated ? (
@@ -1240,7 +1300,7 @@ export default function TeamPage() {
       )}
       </div>
       {showClassPanel && (
-        <div className="fixed top-[175px] left-45 h-[calc(100%-72px)] w-[350px] text-white z-50 shadow-lg p-6 overflow-y-auto" style={{
+        <div className="fixed top-[175px] left-45 h-[calc(100%-72px)] w-[350px] text-white z-50 shadow-lg p-6 overflow-y-auto max-md:top-[70px] max-md:left-3 max-md:right-3 max-md:w-auto max-md:!h-auto max-md:max-h-[72vh] max-md:p-5 max-md:z-[80]" style={{
           height: "480px",
           backgroundImage: "url('/images/side_panel_bg.png')", // ✅ 실제 이미지 경로로 변경
           backgroundSize: "100% 100%",
@@ -1248,9 +1308,9 @@ export default function TeamPage() {
           backgroundPosition: "center",
         }}>
           {Object.entries(selectedClasses).map(([username, selected]) => (
-            <div key={username} className="mb-4 pl-3 flex items-center gap-x-5">
-              <span className="w-20 text-2xl">{username}</span>
-              <div className="flex gap-4">
+            <div key={username} className="mb-4 pl-3 flex items-center gap-x-5 max-md:gap-x-2 max-md:pl-1">
+              <span className="w-20 text-2xl max-md:text-lg max-md:w-[72px] shrink-0 truncate">{username}</span>
+              <div className="flex gap-4 max-md:gap-2.5">
                 {["드", "어", "넥", "슴"].map((cls) => {
                   const isChecked = selected?.includes(cls);
                   return (

@@ -142,13 +142,13 @@ export default function UserStatsSection({ selectedUser = "규석문" }) {
   
   return (
     <div
-      className="relative w-[824px] h-[400px] bg-center bg-no-repeat p-6 rounded-lg mx-auto mt-10"
+      className="relative w-[824px] h-[400px] bg-center bg-no-repeat p-6 rounded-lg mx-auto mt-10 max-md:!w-full max-md:!h-auto max-md:![background-image:none] max-md:mt-4 max-md:p-3 max-md:bg-black/80 max-md:border max-md:border-gray-700 max-md:!rounded-2xl"
       style={{
         backgroundImage: "url('/icons/bg/recent_games_bg.png')",
         backgroundSize: "824px 400px",
       }}
     >
-      <h3 className="text-xl font-bold text-white mb-4 text-center drop-shadow-sm mt-5">
+      <h3 className="text-xl max-md:text-lg font-bold text-white mb-4 text-center drop-shadow-sm mt-5 max-md:mt-0">
         📊 <span className="text-yellow-300">{selectedUser}</span>의 클래스 승률 & 랭킹 추이
       </h3>
 
@@ -156,9 +156,9 @@ export default function UserStatsSection({ selectedUser = "규석문" }) {
         <LoadError message="통계 데이터를 불러오지 못했습니다." />
       )}
 
-      <div className="flex justify-between w-full px-4 mt-4">
+      <div className="flex justify-between w-full px-4 mt-4 max-md:flex-col max-md:px-0 max-md:gap-6">
         {/* 왼쪽: 클래스별 승률 */}
-        <div className="w-[40%] relative">
+        <div className="w-[40%] max-md:w-full relative">
           <p className="text-white font-semibold mb-2 pl-5">📈 최근 50경기 승리 클래스 분포</p>
           {winDist && winDist.length > 0 ? (
             <div className="relative w-[250px] h-[250px] mx-auto">
@@ -197,7 +197,7 @@ export default function UserStatsSection({ selectedUser = "규석문" }) {
         </div>
 
         {/* 오른쪽: 랭킹 추이 */}
-        <div className="w-[55%]">
+        <div className="w-[55%] max-md:w-full">
           <p className="text-white font-semibold mb-2 pl-5">📈 최근 5일 순위 변동</p>
           {rankTrend && rankTrend.length > 0 ? (
             <ResponsiveContainer width="100%" height={250}>

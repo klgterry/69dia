@@ -6,7 +6,7 @@ import { usePathname } from 'next/navigation';
 // 폰 레이아웃(반응형)이 준비된 페이지. 폰에서는 이 페이지들만 실제 화면 폭(device-width)으로 그리고,
 // 나머지 페이지는 지금처럼 width=1024 로 그려서 폰에서 통째로 축소해 보여준다.
 // 페이지를 폰 레이아웃으로 손볼 때마다 여기에 경로를 추가한다.
-export const RESPONSIVE_PATHS = ['/', '/week', '/history'];
+export const RESPONSIVE_PATHS = ['/', '/week', '/history', '/user', '/setting', '/prize', '/ready'];
 
 const PHONE_MAX_WIDTH = 768;
 

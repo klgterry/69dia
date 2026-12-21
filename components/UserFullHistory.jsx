@@ -59,8 +59,57 @@ export default function UserFullHistory({ selectedUser }) {
   if (!selectedUser) return null;
 
   return (
+    <>
+    {/* 폰: 최근 경기 카드 목록 */}
+    <section className="md:hidden mt-4 rounded-2xl border border-gray-700 bg-black/80 p-3">
+      <h3 className="text-lg font-bold text-center mb-3">
+        📜 <span className="text-yellow-300">{selectedUser}</span>의 최근 경기
+      </h3>
+      {error && <LoadError message="최근 경기를 불러오지 못했습니다." />}
+      <ul className="space-y-2">
+        {filteredGames.map((game, idx) => (
+          <li
+            key={game.gameId}
+            className={`rounded-xl bg-gray-900/80 border p-2.5 ${idx === 0 ? "border-lime-400/70" : "border-gray-800"}`}
+          >
+            {idx === 0 && <div className="text-[11px] font-black text-lime-300 mb-1">NEW</div>}
+            {[
+              ["승", game.winningPlayers, "text-green-300", "bg-green-500/15 text-green-300"],
+              ["패", game.losingPlayers, "text-red-300", "bg-red-500/15 text-red-300"],
+            ].map(([label, players, meCls, badgeCls]) => (
+              <div key={label} className="flex items-start gap-2 py-0.5">
+                <span className={`shrink-0 w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center ${badgeCls}`}>
+                  {label}
+                </span>
+                <div className="grid grid-cols-2 gap-x-2 gap-y-1 flex-1">
+                  {players.map((player) => (
+                    <div key={player.username} className="flex items-center gap-1.5 min-w-0">
+                      <div className="relative w-5 h-5 shrink-0">
+                        <Image
+                          src={`/icons/classes/${classIconMap[player.class]}.jpg`}
+                          alt={player.class}
+                          fill
+                          className="object-contain"
+                        />
+                      </div>
+                      <span
+                        className={`text-sm truncate ${
+                          player.username === selectedUser ? `font-bold underline ${meCls}` : "text-white"
+                        }`}
+                      >
+                        {player.username}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </li>
+        ))}
+      </ul>
+    </section>
     <div
-      className="relative w-[824px] h-[400px] bg-center bg-no-repeat p-6 rounded-lg mx-auto mt-10"
+      className="max-md:hidden relative w-[824px] h-[400px] bg-center bg-no-repeat p-6 rounded-lg mx-auto mt-10"
       style={{
         backgroundImage: "url('/icons/bg/recent_games_bg.png')",
         backgroundSize: "824px 400px",
@@ -170,5 +219,6 @@ export default function UserFullHistory({ selectedUser }) {
          </div>
       </div>
     </div>
+    </>
   );
 }
