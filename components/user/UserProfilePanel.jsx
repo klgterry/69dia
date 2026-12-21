@@ -28,13 +28,7 @@ export default function UserProfilePanel({
   allGames,
   playerScoresMap,
 }) {
-  if (!selectedUser) {
-    return (
-      <p className="text-center mt-10 text-sm text-gray-400">
-        ※ 사이트 최적화 중입니다.
-      </p>
-    );
-  }
+  if (!selectedUser) return null;
 
   return (
     <div
