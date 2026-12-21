@@ -9,7 +9,7 @@ import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Trophy, Flame, Swords, Users, Menu, Shuffle, BookOpen, Gift, X } from "lucide-react";
 
-const LAYOUT_WIDTH = 1024; // app/ViewportFixer.js 의 width 값과 같아야 함
+const LAYOUT_WIDTH = 1024; // app/ViewportFixer.js 의 기본 width (clientWidth 를 못 읽을 때만 사용)
 const PHONE_MAX_WIDTH = 768;
 
 export const MAIN_TABS = [
@@ -33,7 +33,9 @@ export function usePhoneScale() {
       const w = window.screen?.width || 0;
       const isPhone =
         w > 0 && w < PHONE_MAX_WIDTH && window.matchMedia("(pointer: coarse)").matches;
-      setScale(isPhone ? LAYOUT_WIDTH / w : 0);
+      // 실제로 그려지는 화면 폭(1024 고정 페이지면 1024, 폰 레이아웃 페이지면 화면 폭) 기준 배율
+      const layout = document.documentElement.clientWidth || LAYOUT_WIDTH;
+      setScale(isPhone ? layout / w : 0);
     };
     update();
     window.addEventListener("resize", update);

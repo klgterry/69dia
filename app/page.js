@@ -193,7 +193,7 @@ export default function HomePage() {
   const playersToDisplay = oneWinOrMore;
   
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
+    <div className="min-h-screen bg-gray-900 text-white p-6 max-md:p-3">
       {/* 네비게이션 바 */}
       <nav className="site-top-nav flex justify-start items-center space-x-6 bg-gray-800 p-2 rounded-lg shadow-md text-lg font-bold tracking-widest pl-4">
           {/* 로고 */}
@@ -231,7 +231,7 @@ export default function HomePage() {
       </nav>
       {/* 타이틀 영역 */}     
       {/*<div className="relative w-full h-60">*/}
-      <div className="w-full flex justify-center mt-10">
+      <div className="w-full flex justify-center mt-10 max-md:mt-1">
         <Image 
           src="/icons/banner.png" 
           alt="길드 로고"
@@ -244,13 +244,13 @@ export default function HomePage() {
       
       {/* 순위표 영역 */}
       {/*<div className="mt-8 bg-gray-800 p-8 rounded-lg max-w-5xl mx-auto">*/}
-      <div className="mt-8 bg-gray-800 p-8 rounded-lg max-w-3xl mx-auto overflow-x-auto">
+      <div className="mt-8 bg-gray-800 p-8 rounded-lg max-w-3xl mx-auto overflow-x-auto max-md:mt-4 max-md:p-2">
 
         <div className="flex justify-center -mt-5">
           <img
             src="/images/ranking.jpg" // ⛳ public 디렉토리에 저장된 위치 기준!
             alt="Ranking 타이틀 배너"
-            className="w-[250px] h-auto" // 원하는 너비로 조정
+            className="w-[250px] max-md:w-[180px] h-auto" // 원하는 너비로 조정
           />
         </div>
 
@@ -277,12 +277,12 @@ export default function HomePage() {
         <table className="table-auto w-full border-collapse border border-gray-700 text-sm md:text-base text-center">
           <thead>
             <tr className="border-b border-gray-700 bg-gray-800">
-              <th className="px-5 py-3 border-r border-gray-600 text-center whitespace-nowrap">순위</th>
-              <th className="px-5 py-3 border-r border-gray-600 text-center whitespace-nowrap">변동</th>
-              <th className="px-5 py-3 border-r border-gray-600 text-center whitespace-nowrap">아이디</th>
-              <th className="px-3 py-3 border-r border-gray-600 text-center whitespace-nowrap">승수</th>
-              <th className="px-6 py-3 border-r border-gray-600 text-center whitespace-nowrap">평점</th>
-              <th className="px-5 py-3 text-center whitespace-nowrap">클래스별 승수</th>
+              <th className="px-5 max-md:px-1 py-3 border-r border-gray-600 text-center whitespace-nowrap">순위</th>
+              <th className="max-md:hidden px-5 max-md:px-1 py-3 border-r border-gray-600 text-center whitespace-nowrap">변동</th>
+              <th className="px-5 max-md:px-1 py-3 border-r border-gray-600 text-center whitespace-nowrap">아이디</th>
+              <th className="px-3 max-md:px-1 py-3 border-r border-gray-600 text-center whitespace-nowrap">승수</th>
+              <th className="px-6 max-md:px-1 py-3 border-r border-gray-600 text-center whitespace-nowrap">평점</th>
+              <th className="px-5 max-md:px-1 py-3 text-center whitespace-nowrap">클래스별 승수</th>
             </tr>
           </thead>
           <tbody>
@@ -316,7 +316,7 @@ export default function HomePage() {
                     player.rank <= 3 ? "text-yellow-400 font-bold" : "text-white"
                   } hover:bg-gray-700 transition duration-200`}
                 >
-                  <td className="px-3 py-3 border-r border-gray-600 whitespace-nowrap text-lg font-semibold">
+                  <td className="max-md:px-1 px-3 py-3 border-r border-gray-600 whitespace-nowrap text-lg font-semibold">
                     {player.rank <= 3 ? (
                       <div className="relative w-10 h-10 mx-auto">
                         <Image
@@ -329,8 +329,17 @@ export default function HomePage() {
                     ) : (
                       player.rank
                     )}
+                    {/* 폰에서는 변동 칸을 숨기고 순위 아래에 작게 표시 */}
+                    <div className="md:hidden relative w-3 h-3 mx-auto mt-1">
+                      <Image
+                        src={getRankChangeIcon(player.rank, player.prevRank ?? player.rank, isCurrentSeason)}
+                        alt="변동"
+                        fill
+                        className="object-contain"
+                      />
+                    </div>
                   </td>
-                  <td className="px-6 py-3 border-r border-gray-600 whitespace-nowrap">
+                  <td className="max-md:hidden max-md:px-1 px-6 py-3 border-r border-gray-600 whitespace-nowrap">
                     <div className="relative w-4 h-4 mx-auto">
                       <Image
                         src={getRankChangeIcon(
@@ -344,8 +353,8 @@ export default function HomePage() {
                       />
                     </div>
                   </td>
-                  <td className="px-4 py-2 border-r border-gray-600 whitespace-nowrap">
-                    <div className="flex md:flex-row items-center space-x-3">
+                  <td className="max-md:px-1 px-4 py-2 border-r border-gray-600 whitespace-nowrap">
+                    <div className="flex md:flex-row items-center space-x-3 max-md:space-x-1.5">
                       <UserProfileImage username={player.username} />
                       <span
                         className="text-sm font-medium cursor-pointer hover:underline"
@@ -358,10 +367,10 @@ export default function HomePage() {
                       </span>
                     </div>
                   </td>
-                  <td className="px-6 py-3 text-sm font-semibold border-r border-gray-600 whitespace-nowrap">
+                  <td className="max-md:px-1 px-6 py-3 text-sm font-semibold border-r border-gray-600 whitespace-nowrap">
                     {player.wins}
                   </td>
-                  <td className="px-4 py-2 border-r border-gray-600 whitespace-nowrap text-sm font-semibold">
+                  <td className="max-md:px-1 px-4 py-2 border-r border-gray-600 whitespace-nowrap text-sm font-semibold">
                      {player.rating !== null ? (
                       <>
                         <img
@@ -373,7 +382,7 @@ export default function HomePage() {
                               : "/images/은별.png"
                           }
                           alt="rating-star"
-                          className="inline w-5 h-5 mr-2 -mt-0.5" // 크기/간격 조정
+                          className="inline w-5 h-5 mr-2 -mt-0.5 max-md:w-4 max-md:h-4 max-md:mr-0.5" // 크기/간격 조정
                         />
                         {player.rating.toFixed(1)}
                       </>
@@ -381,8 +390,8 @@ export default function HomePage() {
                       "-"
                     )}
                   </td>
-                  <td className="px-4 py-2 border-gray-600 whitespace-nowrap border-l">
-                    <div className="flex flex-wrap justify-start space-x-1 md:space-x-3">
+                  <td className="max-md:px-1 px-4 py-2 border-gray-600 whitespace-nowrap border-l">
+                    <div className="flex flex-wrap justify-start space-x-1 md:space-x-3 max-md:grid max-md:grid-cols-2 max-md:space-x-0 max-md:gap-x-2 max-md:gap-y-1">
                       {player.druidWins > 0 && (
                         <div className="flex items-center space-x-1">
                           <ClassIcon src="/icons/classes/druid.jpg" alt="Druid" />
@@ -424,7 +433,7 @@ function UserProfileImage({ username }) {
   const [imgSrc, setImgSrc] = useState(`/icons/users/웹_${username}.jpg`);
 
   return (
-    <div className="relative w-8 h-8 overflow-hidden">
+    <div className="relative w-8 h-8 max-md:w-6 max-md:h-6 shrink-0 overflow-hidden">
       <Image 
         src={imgSrc} 
         alt={username} 
@@ -439,7 +448,7 @@ function UserProfileImage({ username }) {
 // ✅ 클래스 아이콘 컴포넌트 (onError 필요 없음)
 function ClassIcon({ src, alt }) {
   return (
-    <div className="relative w-8 h-8">
+    <div className="relative w-8 h-8 max-md:w-5 max-md:h-5">
       <Image src={src} alt={alt} fill className="object-contain" />
     </div>
   );
