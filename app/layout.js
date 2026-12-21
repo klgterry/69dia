@@ -4,6 +4,7 @@ import "./globals.css";
 import Footer from "@/components/Footer";
 import NavImagePreloader from "@/components/NavImagePreloader";
 import MobileTabBar from "@/components/MobileTabBar";
+import MobileHeader from "@/components/MobileHeader";
 
 
 export function generateMetadata() {
@@ -51,6 +52,7 @@ export default function RootLayout({ children }) {
       <body className={`${geistSans.variable} ${geistMono.variable} bg-black text-white flex flex-col min-h-screen`}>
   <ViewportFixer />
   <NavImagePreloader />
+  <MobileHeader />
   <main className="flex-grow">{children}</main>
   <Footer />
   <MobileTabBar />
