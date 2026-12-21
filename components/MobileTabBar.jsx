@@ -50,16 +50,6 @@ export default function MobileTabBar() {
   // 페이지 이동 시 더보기 닫기
   useEffect(() => setMoreOpen(false), [pathname]);
 
-  // 하단 탭바에 내용이 가려지지 않도록 body 아래 여백 확보
-  useEffect(() => {
-    if (!scale) return;
-    const prev = document.body.style.paddingBottom;
-    document.body.style.paddingBottom = `${80 * scale}px`;
-    return () => {
-      document.body.style.paddingBottom = prev;
-    };
-  }, [scale]);
-
   if (!scale || pathname?.startsWith("/user-popup")) return null;
 
   const px = (n) => `${n * scale}px`;
@@ -86,6 +76,8 @@ export default function MobileTabBar() {
 
   return (
     <>
+      {/* 하단 탭바에 내용이 가려지지 않도록 페이지 맨 아래에 푸터와 같은 색의 여백을 둔다 */}
+      <div aria-hidden style={{ height: px(80), background: "#0f172a" }} />
       {moreOpen && (
         <div
           onClick={() => setMoreOpen(false)}
