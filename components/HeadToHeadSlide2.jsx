@@ -730,10 +730,7 @@ useEffect(() => {
   {hasPairData && (
     <>
       <div className="mb-3 text-2xl text-center -mt-6">
-        <span className="text-yellow-300 font-semibold">{selectedUserA}</span>
-        <span className="text-neutral-200"> vs </span>
-        <span className="text-yellow-300 font-semibold">{selectedUserB}</span>
-        <span className="text-neutral-200"> 의 클래스별 상대 전적(%)</span>
+        <span className="text-neutral-200">클래스별 상대 전적(%)</span>
       </div>
 
       {/* 로딩 오버레이 */}
