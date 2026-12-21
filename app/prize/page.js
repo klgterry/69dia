@@ -214,7 +214,7 @@ export default function PrizePage() {
         </div>
 
         {/* 상품후원 칼럼명 (스폰서 뱃지) */}
-        <div className="absolute top-[100px] left-[200px] w-[210px] h-[40px] flex items-center gap-2 px-2 text-yellow-400 font-bold text-4xl">
+        <div className="absolute top-[100px] left-[200px] w-[210px] h-[40px] flex items-center gap-2 px-2 text-yellow-400 font-bold text-4xl whitespace-nowrap">
         <Image
             src="/icons/sponsor.png"
             alt="스폰서 아이콘"
@@ -226,7 +226,7 @@ export default function PrizePage() {
         </div>
 
         {/* 상품당첨 칼럼명 (기프트 뱃지) */}
-        <div className="absolute top-[100px] left-[480px] w-[210px] h-[40px] flex items-center gap-2 px-2 text-yellow-400 font-bold text-4xl">
+        <div className="absolute top-[100px] left-[480px] w-[210px] h-[40px] flex items-center gap-2 px-2 text-yellow-400 font-bold text-4xl whitespace-nowrap">
         <Image
             src="/icons/gift.png"
             alt="기프트 아이콘"
