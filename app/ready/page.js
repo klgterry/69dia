@@ -17,6 +17,7 @@ import {
 import { gasGet, gasPost } from "@/lib/gasClient";
 import UserPickerGrid from "@/components/UserPickerGrid";
 import useIsMobile from "@/components/useIsMobile";
+import MobileTeamGuide from "@/components/MobileTeamGuide";
 
 
 async function fetchLeaderboard() {
@@ -1395,7 +1396,8 @@ export default function TeamPage() {
           </div>
         </div>
       )}
-      {showGuide && (
+      {showGuide && isMobile && <MobileTeamGuide onClose={() => setShowGuide(false)} />}
+      {showGuide && !isMobile && (
         <div className="fixed inset-0 bg-black bg-opacity-80 z-50 flex items-center justify-center">
           <div className="relative">
             <img
