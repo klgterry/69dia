@@ -78,7 +78,7 @@ export default function HistoryPage() {
   return (
     <div className="min-h-screen bg-gray-900 text-white p-4">
       {/* 네비게이션 바 */}
-      <nav className="flex justify-start items-center space-x-6 bg-gray-800 p-2 rounded-lg shadow-md text-lg font-bold tracking-widest pl-4">
+      <nav className="site-top-nav flex justify-start items-center space-x-6 bg-gray-800 p-2 rounded-lg shadow-md text-lg font-bold tracking-widest pl-4">
           {/* 로고 */}
           <div className="relative w-12 h-12">
           <Image src="/icons/logo.png" alt="Logo" fill className="object-contain" />

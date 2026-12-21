@@ -47,6 +47,14 @@ export default function MobileTabBar() {
     };
   }, []);
 
+  // 하단 탭바가 보이는 동안에는 상단 탭(.site-top-nav)을 숨긴다 (globals.css)
+  const visible = scale > 0 && !pathname?.startsWith("/user-popup");
+  useEffect(() => {
+    const root = document.documentElement;
+    root.classList.toggle("has-mobile-tabbar", visible);
+    return () => root.classList.remove("has-mobile-tabbar");
+  }, [visible]);
+
   // 페이지 이동 시 더보기 닫기
   useEffect(() => setMoreOpen(false), [pathname]);
 

@@ -57,3 +57,8 @@ body {
   animation: twinkle 1s ease-in-out infinite;
 }
 
+
+/* 폰에서 하단 탭바(components/MobileTabBar.jsx)가 떠 있으면 상단 이미지 탭은 숨긴다 */
+html.has-mobile-tabbar .site-top-nav {
+  display: none;
+}
