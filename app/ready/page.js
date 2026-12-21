@@ -720,8 +720,8 @@ export default function TeamPage() {
           nameList={team.map((p) => p.username)}
           finalName={player.username}
           delay={index * 200}
-          // 완료 후 드롭다운과 같은 모양 (어두운 칸, 왼쪽 정렬)
-          className="bg-gray-800 text-white rounded px-2 text-sm w-full h-full flex items-center truncate"
+          // 완료 후 드롭다운과 같은 모양 (팀 색 배경, 가운데 정렬)
+          className="text-white w-full h-full flex items-center justify-center truncate"
         />
       ) : (
         <select
@@ -732,10 +732,10 @@ export default function TeamPage() {
             updated[index] = selectedPlayer;
             setTeam(updated);
           }}
-          className="bg-gray-800 text-white rounded p-1 text-sm w-full"
+          className="bg-transparent text-white w-full h-full text-center [text-align-last:center] cursor-pointer"
         >
           {initialTeam.map((p, idx) => (
-            <option key={`${p.username}-${idx}`} value={p.username}>
+            <option key={`${p.username}-${idx}`} value={p.username} className="bg-gray-800">
               {p.username}
             </option>
           ))}
