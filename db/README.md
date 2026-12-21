@@ -14,7 +14,7 @@
 
 | 변수 | 값 |
 |---|---|
-| `DATABASE_URL` | Supabase **Transaction pooler** 주소 (포트 6543) |
+| `DATABASE_URL` | Supabase **Session pooler** 주소 (포트 5432). Transaction pooler(6543)는 쿼리가 멈춰 시간 초과가 났다 (2026-12-21) |
 | `DATA_SOURCE` | `db`일 때만 DB에서 읽고 씀. 없거나 다른 값이면 지금처럼 전부 GAS |
 | `REGISTER_PASSWORD` | 웹 결과 등록 비밀번호. 서버에서만 비교한다 (모드와 상관없이 필요) |
 | `BOT_API_TOKEN` | 디스코드 봇 전용 API(`/api/bot`) 토큰. 긴 무작위 문자열 |
