@@ -246,7 +246,7 @@ export default function HomePage() {
       {/*<div className="mt-8 bg-gray-800 p-8 rounded-lg max-w-5xl mx-auto">*/}
       <div className="mt-8 bg-gray-800 p-8 rounded-lg max-w-3xl mx-auto overflow-x-auto max-md:mt-4 max-md:p-2">
 
-        <div className="flex justify-center -mt-5">
+        <div className="flex justify-center -mt-5 max-md:mt-1">
           <img
             src="/images/ranking.jpg" // ⛳ public 디렉토리에 저장된 위치 기준!
             alt="Ranking 타이틀 배너"
