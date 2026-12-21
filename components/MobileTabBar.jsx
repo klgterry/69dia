@@ -12,25 +12,22 @@ import { Trophy, Flame, Swords, Users, Menu, Shuffle, BookOpen, Gift, X } from "
 const LAYOUT_WIDTH = 1024; // app/ViewportFixer.js 의 width 값과 같아야 함
 const PHONE_MAX_WIDTH = 768;
 
-const MAIN_TABS = [
+export const MAIN_TABS = [
   { label: "랭킹", path: "/", Icon: Trophy },
   { label: "주간", path: "/week", Icon: Flame },
   { label: "전적", path: "/history", Icon: Swords },
   { label: "플레이어", path: "/user", Icon: Users },
 ];
 
-const MORE_TABS = [
+export const MORE_TABS = [
   { label: "팀 생성", path: "/ready", Icon: Shuffle },
   { label: "가이드", path: "/setting", Icon: BookOpen },
   { label: "상품", path: "/prize", Icon: Gift },
 ];
 
-export default function MobileTabBar() {
-  const pathname = usePathname();
-  const router = useRouter();
-  const [scale, setScale] = useState(0); // 0 = 폰 아님(렌더링 안 함)
-  const [moreOpen, setMoreOpen] = useState(false);
-
+// 폰이면 (1024 / 실제 화면 폭) 배율, 아니면 0. MobileHeader 와 같이 쓴다.
+export function usePhoneScale() {
+  const [scale, setScale] = useState(0);
   useEffect(() => {
     const update = () => {
       const w = window.screen?.width || 0;
@@ -46,6 +43,14 @@ export default function MobileTabBar() {
       window.removeEventListener("orientationchange", update);
     };
   }, []);
+  return scale;
+}
+
+export default function MobileTabBar() {
+  const pathname = usePathname();
+  const router = useRouter();
+  const scale = usePhoneScale(); // 0 = 폰 아님(렌더링 안 함)
+  const [moreOpen, setMoreOpen] = useState(false);
 
   // 하단 탭바가 보이는 동안에는 상단 탭(.site-top-nav)을 숨긴다 (globals.css)
   const visible = scale > 0 && !pathname?.startsWith("/user-popup");
