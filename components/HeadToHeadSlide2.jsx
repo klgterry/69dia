@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { gasGet } from "@/lib/gasClient";
 import Image from "next/image";
 import UserPickerGrid from "@/components/UserPickerGrid";
@@ -292,19 +292,11 @@ export default function HeadToHeadSlide2({
   // 클래스별 원본
   const [classRows, setClassRows] = useState(null);
   const [loadingClass, setLoadingClass] = useState(false);
-  const [showClass, setShowClass] = useState(false); // 버튼 눌러 열기
 
   // 위치 좌표
   const slotTop = `${slotTopPct}%`;
   const aLeft = `${slotLeftPct}%`;
   const bLeft = `${slotRightPct}%`;
-
-  // 🔹 클래스 프리패치 상태/캐시키
-  const [prefetchingClass, setPrefetchingClass] = useState(false);
-  const [classKey, setClassKey] = useState(""); // "season|A|B"
-
-  // 🔹 in-flight 클래스 요청 공유용
-  const classInflightRef = useRef(null); // { key: string, promise: Promise<void> } | null
 
   /* 1) 시즌 목록 선로드 (DB의 getSeasonList, 실패 시 고정 목록) + 디폴트 ALL */
   useEffect(() => {
@@ -415,7 +407,6 @@ export default function HeadToHeadSlide2({
   if (!selectedSeason || !selectedUserA || !selectedUserB) {
     setPairRows(null);
     setClassRows(null);
-    setShowClass(false);
     return;
   }
 
@@ -481,15 +472,10 @@ export default function HeadToHeadSlide2({
       });
 
       setPairRows(filtered);
-      // 클래스는 버튼으로 별도 로드하므로 초기화
-      setClassRows(null);
-      setShowClass(false);
     })
     .catch((err) => {
       console.error("[pair/class fetch error]", err);
       setPairRows([]);
-      setClassRows(null);
-      setShowClass(false);
     })
     .finally(() => {
       if (alive) setLoadingPair(false);
@@ -500,49 +486,36 @@ export default function HeadToHeadSlide2({
   };
 }, [selectedSeason, selectedUserA, selectedUserB]);
 
-// ✅ hasPairData를 참조하지 않고 pairRows로 직접 체크
+/* 4-2) 클래스별 전적: 두 유저가 정해지면 페어와 동시에 바로 불러와서 보여준다
+   (GAS 시절에는 느려서 버튼을 눌러야 열렸지만, DB 전환 후에는 1초 안팎이라 바로 표시) */
 useEffect(() => {
-  if (!selectedSeason || !selectedUserA || !selectedUserB) return;
-
-  const pairReady = Array.isArray(pairRows) && pairRows.length > 0;
-  if (!pairReady) return;
-  if (showClass) return;
-
-  const key = `${selectedSeason}|${selectedUserA}|${selectedUserB}`;
-  // 이미 같은 키로 캐시됨
-  if (Array.isArray(classRows) && classRows.length > 0 && classKey === key) return;
-  // 이미 같은 키로 요청 중이면 재요청 금지
-  if (classInflightRef.current?.key === key) return;
+  if (!selectedSeason || !selectedUserA || !selectedUserB) {
+    setClassRows(null);
+    return;
+  }
 
   let alive = true;
-  setPrefetchingClass(true);
+  setClassRows(null);
+  setLoadingClass(true);
 
-  const promise = fetchH2HClass({ playerA: selectedUserA, playerB: selectedUserB, season: selectedSeason })
+  fetchH2HClass({ playerA: selectedUserA, playerB: selectedUserB, season: selectedSeason })
     .then((classData) => {
       if (!alive) return;
-      const normalized = normalizeClassRows(classData, selectedSeason, selectedUserA, selectedUserB);
-      setClassRows(normalized);
-      setClassKey(key);
-      dgroup("prefetch H2HClass done", () => dlog("key:", key, "rows:", normalized.length));
+      setClassRows(normalizeClassRows(classData, selectedSeason, selectedUserA, selectedUserB));
     })
     .catch((e) => {
       if (!alive) return;
-      console.error("[class prefetch error]", e);
-      // 실패 시 캐시 초기화(버튼 클릭 시 재시도 가능)
-      setClassRows(null);
-      setClassKey("");
+      console.error("[class fetch error]", e);
+      setClassRows([]);
     })
     .finally(() => {
-      if (alive) setPrefetchingClass(false);
-      // 현재 요청이 나 자신이면 ref 해제
-      if (classInflightRef.current?.key === key) classInflightRef.current = null;
+      if (alive) setLoadingClass(false);
     });
 
-  // 🔸 요청 공유 저장
-  classInflightRef.current = { key, promise };
-
-  return () => { alive = false; };
-}, [selectedSeason, selectedUserA, selectedUserB, pairRows, showClass, classRows, classKey]);
+  return () => {
+    alive = false;
+  };
+}, [selectedSeason, selectedUserA, selectedUserB]);
 
 
   /* 5) 핸들러 */
@@ -552,79 +525,8 @@ useEffect(() => {
     setSelectedUserB("");
     setPairRows(null);
     setClassRows(null);
-    setShowClass(false);
     setLoadingClass(false);
-    setClassKey(""); // 🔸 추가
-    classInflightRef.current = null; // 🔸 추가
   };
-
-   // 클래스 데이터 지연 로딩
-  // ⬇️ 기존 handleLoadClass 전부 교체
-const handleLoadClass = async () => {
-  if (!selectedSeason || !selectedUserA || !selectedUserB) return;
-
-  const key = `${selectedSeason}|${selectedUserA}|${selectedUserB}`;
-  dlog("[class] handleLoadClass click. key=", key);
-
-  // 1) 캐시가 이미 준비됨 → 즉시 열기
-  const cachedReady =
-    classKey === key && Array.isArray(classRows) && classRows.length > 0;
-  if (cachedReady) {
-    dlog("[class] cached ready → showClass=true");
-    setShowClass(true);
-    return;
-  }
-
-  // 2) 같은 키로 프리패치가 진행 중이면 그 프라미스를 기다린 뒤 열기
-  if (classInflightRef.current?.key === key) {
-    dlog("[class] awaiting in-flight prefetch…");
-    setLoadingClass(true);
-    try {
-      await classInflightRef.current.promise;
-    } finally {
-      setLoadingClass(false);
-    }
-    dlog("[class] prefetch finished → showClass=true");
-    setShowClass(true); // ✅ 프리패치 완료 후에 열기
-    return;
-  }
-
-  // 3) 캐시/프리패치 모두 없음 → 지금 즉시 요청
-  dlog("[class] on-demand fetch start");
-  setLoadingClass(true);
-  const promise = fetchH2HClass({
-    playerA: selectedUserA,
-    playerB: selectedUserB,
-    season: selectedSeason,
-  })
-    .then((classData) => {
-      const normalized = normalizeClassRows(
-        classData,
-        selectedSeason,
-        selectedUserA,
-        selectedUserB
-      );
-      setClassRows(normalized);
-      setClassKey(key);
-      dlog("[class] on-demand normalized rows:", normalized.length);
-    })
-    .catch((e) => {
-      console.error("[class fetch error]", e);
-      setClassRows([]);
-    })
-    .finally(() => {
-      setLoadingClass(false);
-      if (classInflightRef.current?.key === key) classInflightRef.current = null;
-    });
-
-  classInflightRef.current = { key, promise };
-
-  // 요청 시작과 동시에 섹션 오픈 (로딩 오버레이가 가림)
-  dlog("[class] showClass=true (on-demand)");
-  setShowClass(true);
-};
-
-
 
   /* 6) 메모 집계: 서버값(A_WINRATE) 우선, 없으면 computeAgg 폴백 */
   const hasPairData = Array.isArray(pairRows) && pairRows.length > 0;
@@ -757,8 +659,6 @@ const handleLoadClass = async () => {
                   setPairRows(null);
                   setClassRows(null);
                   setSelectedUserB(u);
-                  setClassKey("");
-                  classInflightRef.current = null;
                 }}
               />
             </div>
@@ -826,39 +726,11 @@ const handleLoadClass = async () => {
 
             {/* ----- 클래스 매트릭스 섹션 ----- */}
 <div className="mt-8 w-full max-w-[1100px] mx-auto">
-{/* 트리거 버튼 (1회성) */}
-{!showClass && (
-  <div className="flex justify-center -mt-5">
-    <button
-      onClick={handleLoadClass}
-      disabled={loadingClass}
-      className={`px-4 py-2 rounded text-sm font-semibold ${
-        loadingClass
-          ? "bg-gray-300 text-black opacity-70 cursor-not-allowed"
-          : "bg-gray-300 text-black hover:bg-gray-400"
-      }`}
-      title="클래스별 전적을 불러옵니다"
-    >
-      {loadingClass ? "불러오는 중…" : "클래스별 상대전적 보기"}
-    </button>
-  </div>
-)}
-
-{/* 안내문도 버튼이 있을 때만 */}
-  {!showClass && (
-    <div className="mt-3 text-center text-neutral-400 text-sm">
-      버튼을 눌러 클래스별 전적을 확인하세요.
-    </div>
-  )}
-
-  {/* 클래스 섹션 본문 (토글 On일 때만) */}
-  {showClass && (
+  {/* 클래스 섹션 본문: 페어 전적이 있을 때 바로 표시 */}
+  {hasPairData && (
     <>
       <div className="mb-3 text-2xl text-center -mt-6">
-        <span className="text-yellow-300 font-semibold">{selectedUserA}</span>
-        <span className="text-neutral-200"> vs </span>
-        <span className="text-yellow-300 font-semibold">{selectedUserB}</span>
-        <span className="text-neutral-200"> 의 클래스별 상대 전적(%)</span>
+        <span className="text-neutral-200">클래스별 상대 전적(%)</span>
       </div>
 
       {/* 로딩 오버레이 */}
