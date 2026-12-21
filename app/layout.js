@@ -3,6 +3,7 @@ import ViewportFixer from './ViewportFixer'; // 경로에 맞게 수정
 import "./globals.css";
 import Footer from "@/components/Footer";
 import NavImagePreloader from "@/components/NavImagePreloader";
+import MobileTabBar from "@/components/MobileTabBar";
 
 
 export function generateMetadata() {
@@ -52,6 +53,7 @@ export default function RootLayout({ children }) {
   <NavImagePreloader />
   <main className="flex-grow">{children}</main>
   <Footer />
+  <MobileTabBar />
 </body>
 
     </html>
