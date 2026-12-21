@@ -76,7 +76,7 @@ export default function HistoryPage() {
   }, []);
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4">
+    <div className="min-h-screen bg-gray-900 text-white p-4 max-md:p-3">
       {/* 네비게이션 바 */}
       <nav className="site-top-nav flex justify-start items-center space-x-6 bg-gray-800 p-2 rounded-lg shadow-md text-lg font-bold tracking-widest pl-4">
           {/* 로고 */}
@@ -112,9 +112,56 @@ export default function HistoryPage() {
             />
           ))}
       </nav>
+      {/* 폰: 최근 5경기를 카드 목록으로 */}
+      <section className="md:hidden mt-2 rounded-2xl border border-gray-700 bg-black/80 p-3">
+        <h3 className="text-xl font-bold text-center mb-3">📜 최근 5경기 이력</h3>
+        {gameHistory.length === 0 ? (
+          <p className="text-center text-gray-400 py-6 text-sm">
+            {historyStatus === "loading"
+              ? "🚀 게임 이력을 불러오는 중..."
+              : historyStatus === "error"
+              ? "⚠️ 게임 이력을 불러오지 못했습니다. 새로고침해 주세요."
+              : "아직 등록된 경기가 없습니다."}
+          </p>
+        ) : (
+          <ul className="space-y-2">
+            {gameHistory.map((game) => (
+              <li key={game.gameId} className="rounded-xl bg-gray-900/80 border border-gray-800 p-2.5">
+                <div className="text-xs text-gray-400 mb-1.5">{formatGameId(game.gameId)}</div>
+                {[
+                  ["승", game.winningPlayers, "text-green-300", "bg-green-500/15 text-green-300"],
+                  ["패", game.losingPlayers, "text-red-300", "bg-red-500/15 text-red-300"],
+                ].map(([label, players, textCls, badgeCls]) => (
+                  <div key={label} className="flex items-start gap-2 py-0.5">
+                    <span className={`shrink-0 w-6 h-6 rounded-md text-xs font-bold flex items-center justify-center ${badgeCls}`}>
+                      {label}
+                    </span>
+                    <div className="grid grid-cols-2 gap-x-2 gap-y-1 flex-1">
+                      {players.map((player) => (
+                        <div key={player.username} className="flex items-center gap-1.5 min-w-0">
+                          <div className="relative w-5 h-5 shrink-0">
+                            <Image
+                              src={`/icons/classes/${classIconMap[player.class]}.jpg`}
+                              alt={player.class}
+                              fill
+                              className="object-contain"
+                            />
+                          </div>
+                          <span className={`text-sm truncate ${textCls}`}>{player.username}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
       {/* 게임 이력 테이블 */}
       <div
-        className="relative w-[900px] h-[400px] bg-center bg-no-repeat bg-contain p-6 rounded-lg mx-auto mt-10"
+        className="max-md:hidden relative w-[900px] h-[400px] bg-center bg-no-repeat bg-contain p-6 rounded-lg mx-auto mt-10"
         style={{
           backgroundImage: "url('/icons/bg/recent_games_bg.png')", // ✅ 배경 이미지 적용
           backgroundSize: "900px 400px", // ✅ 너비와 높이를 명시
@@ -209,6 +256,13 @@ export default function HistoryPage() {
       {/*<DuoBalance />*/}
     </div>
   );
+}
+
+// 게임 번호(YYMMDDhhmmss)를 "26.11.01 23:32" 형태로
+function formatGameId(id) {
+  const s = String(id || "");
+  if (!/^\d{12}$/.test(s)) return s;
+  return `${s.slice(0, 2)}.${s.slice(2, 4)}.${s.slice(4, 6)} ${s.slice(6, 8)}:${s.slice(8, 10)}`;
 }
 
 function SearchBlock({ games }) {

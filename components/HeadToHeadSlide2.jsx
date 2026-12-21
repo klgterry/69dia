@@ -273,6 +273,16 @@ export default function HeadToHeadSlide2({
   slotLeftPct = 28, // A
   slotRightPct = 72, // B
 }) {
+  // 폰 화면(폭 768 미만)에서는 배경 프레임 없는 세로 카드 레이아웃을 쓴다
+  const [isMobile, setIsMobile] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 767px)");
+    const update = () => setIsMobile(mq.matches);
+    update();
+    mq.addEventListener("change", update);
+    return () => mq.removeEventListener("change", update);
+  }, []);
+
   // 전역 시즌
   const [seasonList, setSeasonList] = useState([]);
   const [selectedSeason, setSelectedSeason] = useState("");
@@ -562,56 +572,7 @@ useEffect(() => {
   }, [classRows]);
 
   /* -------------------- Render -------------------- */
-  return (
-    <div className="relative mx-auto -mt-10" style={{ width, height }}>
-      {/* 배경 */}
-      <div className="absolute inset-0 overflow-hidden z-0 pointer-events-none">
-        <div className="relative h-full w-[100%] min-w-[900px] left-1/2 -translate-x-1/2">
-          <Image
-            src={bgSrc}
-            alt="H2H Background"
-            fill
-            className="object-contain"
-            priority
-          />
-        </div>
-      </div>
-
-      {/* 이름 슬롯 - A */}
-      <div
-        className="absolute font-bold text-white tracking-wide z-10 pl-50 -mt-16"
-        style={{ top: `${slotTopPct}%`, left: `${slotLeftPct}%`, transform: "translate(-50%, -50%)" }}
-      >
-        <span className="px-3 py-1 text-3xl drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">{selectedUserA || "?"}</span>
-      </div>
-
-      {/* 이름 슬롯 - B */}
-      <div
-        className="absolute font-bold text-white tracking-wide z-10 pr-30 -mt-16"
-        style={{ top: `${slotTopPct}%`, left: `${slotRightPct}%`, transform: "translate(-50%, -50%)" }}
-      >
-        <span className="px-3 py-1 text-3xl drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">{selectedUserB || "?"}</span>
-      </div>
-
-      {/* 전체 초기화 버튼 (z 올려서 덮임 방지) */}
-      <div
-        className="absolute z-30 -mt-16 pr-35"
-        style={{ top: `${slotTopPct}%`, right: "30px", transform: "translateY(-50%)" }}
-      >
-        <button
-          onClick={handleReset}
-          className="text-white hover:text-red-400 transition pr-4"
-          title="전체 초기화"
-          aria-label="전체 초기화"
-        >
-          <RotateCcw size={28} />
-        </button>
-      </div>
-
-      {/* 본문 */}
-      <div className="absolute inset-0 z-10 p-6 flex flex-col mt-45 pl-12">
-        {/* 시즌 드롭다운 */}
-        <div className="mb-2 flex items-center justify-end relative z-40 pointer-events-auto">
+  const seasonSelect = (
           <select
             value={selectedSeason}
             onChange={(e) => setSelectedSeason(e.target.value)}
@@ -624,14 +585,12 @@ useEffect(() => {
               </option>
             ))}
           </select>
-        </div>
+  );
 
-        {/* 선택 영역 */}
-        <div className="flex flex-col gap-4">
-          {loadingUsers ? (
+  const picker = (loadingUsers ? (
             <div className="text-center text-neutral-300 py-6">Loading users…</div>
           ) : (
-            <div className="relative -left-3 w-full max-w-[800px] mx-auto">
+            <div className="relative -left-3 max-md:left-0 w-full max-w-[800px] mx-auto">
               <p className="mb-2 text-center text-sm text-gray-300">
                 {!selectedUserA
                   ? "👆 첫 번째 유저를 선택하세요"
@@ -642,8 +601,8 @@ useEffect(() => {
               <UserPickerGrid
                 users={!selectedUserA ? userList : availableUsers}
                 selected={[selectedUserB]}
-                columns={8}
-                maxHeight={selectedUserA && selectedUserB ? 150 : 380}
+                columns={isMobile ? 4 : 8}
+                maxHeight={selectedUserA && selectedUserB ? (isMobile ? 160 : 150) : (isMobile ? 300 : 380)}
                 onSelect={(u) => {
                   if (!selectedUserA) {
                     dlog("select A:", u);
@@ -662,11 +621,9 @@ useEffect(() => {
                 }}
               />
             </div>
-          )}
-        </div>
+          ));
 
-        {/* 결과 섹션: A/B만 선택되면 항상 렌더 */}
-        {selectedUserA && selectedUserB && (
+  const results = (selectedUserA && selectedUserB && (
           <div className="relative mt-6 w-full max-w-[1100px] mx-auto">
             {/* 로딩 오버레이: 결과 섹션 전체를 덮어씀 */}
             {loadingPair && (
@@ -677,20 +634,24 @@ useEffect(() => {
               </div>
             )}
 
-            <div className="mb-2 text-2xl text-center -mt-3">
+            <div className="mb-2 text-2xl max-md:text-lg text-center -mt-3 max-md:mt-0">
               <span className="text-yellow-300 font-semibold">{selectedUserA}</span>
               <span className="text-neutral-200"> vs </span>
               <span className="text-yellow-300 font-semibold">{selectedUserB}</span>
               <span className="text-neutral-200"> 의 상대 전적(%)</span>
             </div>
 
-            <div className="relative w-full max-w-[700px] h-12 mx-auto pr-5">
+            <div className="md:hidden flex justify-between text-sm font-bold mb-1">
+              <span className="flex items-center gap-1"><span className="inline-block w-3 h-3 bg-red-600 rounded-sm" />{selectedUserA}</span>
+              <span className="flex items-center gap-1">{selectedUserB}<span className="inline-block w-3 h-3 bg-blue-600 rounded-sm" /></span>
+            </div>
+            <div className="relative w-full max-w-[700px] h-12 max-md:h-9 mx-auto pr-5 max-md:pr-0">
               {/* 바깥 이름 */}
-              <div className="absolute -left-20 top-1/2 -translate-y-1/2 text-white font-bold whitespace-nowrap">
+              <div className="max-md:hidden absolute -left-20 top-1/2 -translate-y-1/2 text-white font-bold whitespace-nowrap">
                 <span className="inline-block w-4 h-4 bg-red-600 rounded-sm" />
                 {selectedUserA}
               </div>
-              <div className="absolute -right-10 top-1/2 -translate-y-1/2 text-white font-bold whitespace-nowrap text-right">
+              <div className="max-md:hidden absolute -right-10 top-1/2 -translate-y-1/2 text-white font-bold whitespace-nowrap text-right">
                 {selectedUserB}
                 <span className="inline-block w-4 h-4 bg-blue-600 rounded-sm" />
               </div>
@@ -729,7 +690,7 @@ useEffect(() => {
   {/* 클래스 섹션 본문: 페어 전적이 있을 때 바로 표시 */}
   {hasPairData && (
     <>
-      <div className="mb-3 text-2xl text-center -mt-6">
+      <div className="mb-3 text-2xl max-md:text-lg text-center -mt-6 max-md:mt-0">
         <span className="text-neutral-200">클래스별 상대 전적(%)</span>
       </div>
 
@@ -753,7 +714,7 @@ useEffect(() => {
 
       {/* 매트릭스 그리드 */}
       {hasClassData && !loadingClass && (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 max-md:gap-x-3 max-md:gap-y-5">
           {CLASS_ORDER.map((aC) => (
             <div key={aC} className="flex flex-col items-stretch gap-2">
               {/* 좌측 A 클래스 아이콘 + VS */}
@@ -808,7 +769,88 @@ useEffect(() => {
 {/* ----- /클래스 매트릭스 섹션 ----- */}
 
           </div>
-        )}
+        ));
+
+  // 폰: 배경 프레임 없이 카드 한 장으로 세로 배치
+  if (isMobile) {
+    return (
+      <section className="mt-4 rounded-2xl border border-gray-700 bg-black/80 p-3">
+        <h3 className="text-xl font-bold text-center">⚔️ 상대 전적</h3>
+        <div className="mt-3 flex items-center gap-2">
+          <div className="flex-1 rounded-lg bg-gray-800 py-2 text-center text-lg font-bold truncate">{selectedUserA || "?"}</div>
+          <span className="font-black text-gray-300">VS</span>
+          <div className="flex-1 rounded-lg bg-gray-800 py-2 text-center text-lg font-bold truncate">{selectedUserB || "?"}</div>
+          <button onClick={handleReset} className="p-1 text-white" title="전체 초기화" aria-label="전체 초기화">
+            <RotateCcw size={22} />
+          </button>
+        </div>
+        <div className="my-3 flex justify-end">{seasonSelect}</div>
+        <div className="flex flex-col gap-4">{picker}</div>
+        {results}
+      </section>
+    );
+  }
+
+  return (
+    <div className="relative mx-auto -mt-10" style={{ width, height }}>
+      {/* 배경 */}
+      <div className="absolute inset-0 overflow-hidden z-0 pointer-events-none">
+        <div className="relative h-full w-[100%] min-w-[900px] left-1/2 -translate-x-1/2">
+          <Image
+            src={bgSrc}
+            alt="H2H Background"
+            fill
+            className="object-contain"
+            priority
+          />
+        </div>
+      </div>
+
+      {/* 이름 슬롯 - A */}
+      <div
+        className="absolute font-bold text-white tracking-wide z-10 pl-50 -mt-16"
+        style={{ top: `${slotTopPct}%`, left: `${slotLeftPct}%`, transform: "translate(-50%, -50%)" }}
+      >
+        <span className="px-3 py-1 text-3xl drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">{selectedUserA || "?"}</span>
+      </div>
+
+      {/* 이름 슬롯 - B */}
+      <div
+        className="absolute font-bold text-white tracking-wide z-10 pr-30 -mt-16"
+        style={{ top: `${slotTopPct}%`, left: `${slotRightPct}%`, transform: "translate(-50%, -50%)" }}
+      >
+        <span className="px-3 py-1 text-3xl drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]">{selectedUserB || "?"}</span>
+      </div>
+
+      {/* 전체 초기화 버튼 (z 올려서 덮임 방지) */}
+      <div
+        className="absolute z-30 -mt-16 pr-35"
+        style={{ top: `${slotTopPct}%`, right: "30px", transform: "translateY(-50%)" }}
+      >
+        <button
+          onClick={handleReset}
+          className="text-white hover:text-red-400 transition pr-4"
+          title="전체 초기화"
+          aria-label="전체 초기화"
+        >
+          <RotateCcw size={28} />
+        </button>
+      </div>
+
+      {/* 본문 */}
+      <div className="absolute inset-0 z-10 p-6 flex flex-col mt-45 pl-12">
+        {/* 시즌 드롭다운 */}
+        <div className="mb-2 flex items-center justify-end relative z-40 pointer-events-auto">
+          {seasonSelect}
+        </div>
+
+        {/* 선택 영역 */}
+        <div className="flex flex-col gap-4">
+          {picker}
+        </div>
+
+        {/* 결과 섹션: A/B만 선택되면 항상 렌더 */}
+        {results}
       </div>
     </div>
   );

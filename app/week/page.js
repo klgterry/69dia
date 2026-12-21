@@ -81,6 +81,7 @@ export default function WeekPage() {
   const [allSeasonStreak, setAllSeasonStreak] = useState([]);
   const [loadError, setLoadError] = useState(false);
   const [reloadKey, setReloadKey] = useState(0);
+  const [weeklyTab, setWeeklyTab] = useState("wins"); // 폰 화면: 승수 / 연승 / 듀오 중 하나만 표시
 
   useEffect(() => {
   async function fetchAll() {
@@ -223,7 +224,7 @@ export default function WeekPage() {
   };
 
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-6">
+    <div className="min-h-screen bg-gray-900 text-white p-6 max-md:p-3">
       {/* 네비게이션 바 */}
       <nav className="site-top-nav flex justify-start items-center space-x-6 bg-gray-800 p-2 rounded-lg shadow-md text-lg font-bold tracking-widest pl-4">
         <div className="relative w-12 h-12">
@@ -258,17 +259,17 @@ export default function WeekPage() {
         ))}
       </nav>
 
-      <div className="mt-10 mx-auto w-full max-w-[800px] px-6">
+      <div className="mt-10 mx-auto w-full max-w-[800px] px-6 max-md:mt-2 max-md:px-0">
         {loadError && !isLoading && (
           <LoadError
             message="일부 랭킹을 불러오지 못했습니다."
             onRetry={() => setReloadKey((k) => k + 1)}
           />
         )}
-        <div className="grid gap-10 grid-cols-1">
+        <div className="grid gap-10 max-md:gap-5 grid-cols-1">
           {/* ===== LEFT: Hot Players / LAST WEEK ===== */}
           <section
-            className="relative min-h-[580px] p-6 bg-black/90 rounded"
+            className="relative min-h-[580px] max-md:min-h-0 max-md:h-[470px] p-6 bg-black/90 rounded"
             style={{
               backgroundImage: "url('/icons/bg/fire_frame.png')",
               backgroundRepeat: "no-repeat",
@@ -282,12 +283,65 @@ export default function WeekPage() {
                 <span className="text-gray-200">Loading…</span>
               </div>
             ) : (
-              <div className="mt-30 w-full overflow-x-auto">
-                <table className="table-auto w-[350px] h-[400px] mx-auto text-left border-separate border-spacing-x-2">
+              <>
+              {/* 폰: 한 번에 한 종류만 크게 보여준다 */}
+              <div className="md:hidden mt-24 px-1">
+                <div className="flex justify-center gap-2 mb-4">
+                  {[
+                    ["wins", "🏆 승수"],
+                    ["streak", "🔥 연승"],
+                    ["duo", "👥 듀오 승"],
+                  ].map(([key, label]) => (
+                    <button
+                      key={key}
+                      onClick={() => setWeeklyTab(key)}
+                      className={`px-3 py-1.5 rounded-full text-sm font-bold border ${
+                        weeklyTab === key
+                          ? "bg-yellow-500/20 border-yellow-400 text-yellow-300"
+                          : "border-gray-600 text-gray-300"
+                      }`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {(() => {
+                  const list = weeklyTab === "wins" ? wins : weeklyTab === "streak" ? streaks : duos;
+                  if (!list.length) {
+                    return <p className="text-center text-gray-400 py-10">지난주 기록이 없습니다.</p>;
+                  }
+                  return (
+                    <ul className="divide-y divide-gray-800 max-h-[255px] overflow-y-auto pr-1">
+                      {list.slice(0, 12).map((row, idx) => (
+                        <li key={idx} className="flex items-center gap-3 py-2">
+                          <div className="w-6 flex justify-center shrink-0">
+                            {getBadge(row.rank) ? (
+                              <div className="relative w-6 h-6">
+                                <Image src={getBadge(row.rank)} alt="badge" fill className="object-contain" />
+                              </div>
+                            ) : (
+                              <span className="text-gray-300">{row.rank}</span>
+                            )}
+                          </div>
+                          <div className="flex-1 min-w-0 [&_span]:w-auto [&_span]:max-w-[110px]">
+                            {weeklyTab === "duo" ? renderDuoCell(row.DUO, row.rank) : renderUserCell(row.PLAYER, row.rank)}
+                          </div>
+                          <span className={`font-bold ${getTextClass(row.rank)}`}>
+                            {weeklyTab === "streak" ? `${row.STREAK}연승` : `${row.WINS}승`}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  );
+                })()}
+              </div>
+
+              <div className="mt-30 max-md:hidden w-full overflow-x-auto">
+                <table className="table-auto w-[350px] max-md:w-full h-[400px] mx-auto text-left border-separate border-spacing-x-2 max-md:border-spacing-x-1">
                   <thead>
-                    <tr className="text-center text-2xl">
+                    <tr className="text-center text-2xl max-md:text-base">
                       <th colSpan={3}>🏆 승수</th>
-                      <th colSpan={3} className="pl-5 border-l-4 border-gray-400">
+                      <th colSpan={3} className="pl-5 max-md:pl-1 border-l-4 border-gray-400">
                         🔥 연승
                       </th>
                       <th colSpan={3} className="border-l-4 border-gray-400">
@@ -313,12 +367,12 @@ export default function WeekPage() {
                             )}
                           </td>
                           <td>{win && renderUserCell(win.PLAYER, win.rank)}</td>
-                          <td className={`text-left pr-6 ${win ? getTextClass(win.rank) : ""}`}>{win?.WINS ?? ""}</td>
+                          <td className={`text-left pr-6 max-md:pr-1 ${win ? getTextClass(win.rank) : ""}`}>{win?.WINS ?? ""}</td>
 
                           {/* 연승 */}
-                          <td className="py-1.5 pl-8 border-l-4 border-gray-400">
+                          <td className="py-1.5 pl-8 max-md:pl-1 border-l-4 border-gray-400">
                             {streak && getBadge(streak.rank) ? (
-                              <div className="relative w-5 h-5 mx-auto pl-8">
+                              <div className="relative w-5 h-5 mx-auto pl-8 max-md:pl-0">
                                 <Image src={getBadge(streak.rank)} alt="badge" fill className="object-contain" />
                               </div>
                             ) : (
@@ -326,12 +380,12 @@ export default function WeekPage() {
                             )}
                           </td>
                           <td>{streak && renderUserCell(streak.PLAYER, streak.rank)}</td>
-                          <td className={`text-left pr-6 ${streak ? getTextClass(streak.rank) : ""}`}>{streak?.STREAK ?? ""}</td>
+                          <td className={`text-left pr-6 max-md:pr-1 ${streak ? getTextClass(streak.rank) : ""}`}>{streak?.STREAK ?? ""}</td>
 
                           {/* 듀오 */}
-                          <td className="py-1.5 pl-8 border-l-4 border-gray-400">
+                          <td className="py-1.5 pl-8 max-md:pl-1 border-l-4 border-gray-400">
                             {duo && getBadge(duo.rank) ? (
-                              <div className="relative w-5 h-5 mx-auto pl-8">
+                              <div className="relative w-5 h-5 mx-auto pl-8 max-md:pl-0">
                                 <Image src={getBadge(duo.rank)} alt="badge" fill className="object-contain" />
                               </div>
                             ) : (
@@ -346,6 +400,7 @@ export default function WeekPage() {
                   </tbody>
                 </table>
               </div>
+              </>
             )}
           </section>
 
